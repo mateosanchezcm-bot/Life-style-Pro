@@ -1,0 +1,39 @@
+# Secretos
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.keystore
+google-services.json
+GoogleService-Info.plist
+
+# Claude Code (personal)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Node / Expo / Next
+node_modules/
+.expo/
+dist/
+web-build/
+.next/
+out/
+ios/
+android/
+*.tsbuildinfo
+
+# Supabase
+supabase/.temp/
+supabase/.branches/
+
+# Replica (capturas de referencia, nunca se publican)
+replica/screens/
+
+# Sistema
+.DS_Store
+__pycache__/
+coverage/
+playwright-report/
+test-results/
