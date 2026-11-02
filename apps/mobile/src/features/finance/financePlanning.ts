@@ -19,3 +19,26 @@ export function monthElapsedPercent(monthStart: string, today: string): number {
 export function unassignedMinor(incomeMinor: string, budgetMinors: string[]): bigint {
   return budgetMinors.reduce((rest, value) => rest - BigInt(value), BigInt(incomeMinor));
 }
+
+export type BudgetStatus = 'ok' | 'watch' | 'over';
+
+/** Over at or past the limit; watch when spending runs 10+ points ahead of the month's pace. */
+export function budgetStatus(spentPercent: number, monthPacePercent: number): BudgetStatus {
+  if (spentPercent >= 100) return 'over';
+  if (spentPercent > monthPacePercent + 10) return 'watch';
+  return 'ok';
+}
+
+/** What can still be spent per day, today included; null when `monthStart` is not today's month. */
+export function dailyAllowanceMinor(
+  remainingMinor: bigint,
+  monthStart: string,
+  today: string,
+): bigint | null {
+  if (monthStart.slice(0, 7) !== today.slice(0, 7)) return null;
+  if (remainingMinor <= 0n) return 0n;
+  const [year, monthNumber] = monthStart.slice(0, 7).split('-').map(Number);
+  const days = new Date(Date.UTC(year!, monthNumber!, 0)).getUTCDate();
+  const daysLeft = BigInt(days - Number(today.slice(8, 10)) + 1);
+  return remainingMinor / daysLeft;
+}

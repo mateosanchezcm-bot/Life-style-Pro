@@ -1,3 +1,3 @@
-import { colors, radii, spacing, typography } from '@lsp/design-system';
+import { colors, fontWeights, radii, spacing, typography } from '@lsp/design-system';
 
-export const theme = { colors, radii, spacing, typography };
+export const theme = { colors, fontWeights, radii, spacing, typography };
