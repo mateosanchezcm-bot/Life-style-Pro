@@ -24,22 +24,27 @@ App móvil (iOS/Android) de estilo de vida con módulos de **fitness**, **finanz
 | Push | `expo-notifications` + EAS |
 | Observabilidad | Sentry (errores), PostHog (analítica, opcional) |
 
-Estructura propuesta (ajustar cuando se cree el código):
+Estructura (monorepo con npm workspaces):
 
 ```
-apps/mobile/        Expo app
+apps/mobile/        Expo app (pendiente de crear: ver docs/SETUP-APP.md)
 apps/web/           Next.js (opcional)
 packages/core/      lógica pura y testeada: finanzas, proyecciones, fitness
-supabase/           migrations/, functions/, seed.sql
-docs/               decisiones y reglas de negocio
+supabase/           migrations/ (RLS), functions/
+scripts/db/         prueba de migraciones y aislamiento RLS en Postgres local
+docs/               decisiones, reglas de negocio, ecosistema
 ```
+
+Comandos: `npm test` (lógica de dominio), `npm run test:db` (migraciones + RLS, requiere
+PostgreSQL local), `npm run check:ecosystem`. Toda migración nueva necesita su comprobación
+en `scripts/db/rls_isolation_test.sql`.
 
 ## Reglas no negociables
 
 1. **Ningún secreto en el cliente.** Claves de Gemini, Ollama, Resend, Stripe secret, RevenueCat
    secret y `service_role` de Supabase solo en Edge Functions (`supabase secrets set`) o en el
    servidor. En la app solo variables `EXPO_PUBLIC_*` que sean públicas por diseño
-   (URL de Supabase, anon key, claves públicas de RevenueCat/Sentry/PostHog).
+   (URL de Supabase, publishable key, claves públicas de RevenueCat/Sentry/PostHog).
 2. **Nunca leer, imprimir ni commitear `.env*`** (bloqueado en `.claude/settings.json`).
    Para documentar variables, edita `.env.example` (solo nombres, sin valores).
 3. **RLS en todas las tablas** con datos de usuario. Datos de salud y finanzas son sensibles.

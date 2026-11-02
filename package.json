@@ -1,0 +1,17 @@
+{
+  "name": "lifestylepro",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "test:db": "bash scripts/db/test-migrations.sh",
+    "check:ecosystem": "bash scripts/check-ecosystem.sh"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}
