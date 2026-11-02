@@ -38,6 +38,7 @@ import {
 } from './api';
 import { BudgetPlanningModal } from './BudgetPlanningModal';
 import { FinanceAssistantModal } from './FinanceAssistantModal';
+import { monthElapsedPercent, unassignedMinor } from './financePlanning';
 
 type FormKind = FinanceTransactionKind;
 
@@ -318,7 +319,11 @@ export function FinanceDashboard() {
   );
 
   const renderBudgets = () => {
-    const expenseCategories = categories.filter((category) => category.kind === 'expense');
+    const pace = monthElapsedPercent(monthStart, localToday());
+    const unassigned = unassignedMinor(
+      summary?.income_minor ?? '0',
+      (snapshot?.budgets ?? []).map((budget) => budget.amount_minor),
+    );
     return (
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
@@ -350,6 +355,13 @@ export function FinanceDashboard() {
           </View>
         </View>
         {snapshot?.budgets.length ? (
+          <Text style={[styles.budgetFootnote, unassigned < 0n && styles.budgetWarning]}>
+            {unassigned < 0n
+              ? `Tus límites superan los ingresos del mes en ${formatPENMinor(-unassigned)}`
+              : `Ingresos sin asignar a un límite: ${formatPENMinor(unassigned)}`}
+          </Text>
+        ) : null}
+        {snapshot?.budgets.length ? (
           <View style={styles.budgetList}>
             {snapshot.budgets.map((budget) => {
               const category = categoryById.get(budget.category_id);
@@ -371,11 +383,21 @@ export function FinanceDashboard() {
                     <View
                       style={[styles.progressFill, percent > 100 && styles.progressOver, { width }]}
                     />
+                    {pace > 0 && pace < 100 ? (
+                      <View style={[styles.paceMarker, { left: `${pace}%` }]} />
+                    ) : null}
                   </View>
-                  <Text style={styles.budgetFootnote}>
+                  <Text
+                    style={[
+                      styles.budgetFootnote,
+                      percent < 100 && percent > pace + 10 && styles.budgetWarning,
+                    ]}
+                  >
                     {percent >= 100
                       ? 'Has alcanzado este límite'
-                      : `Disponible ${formatPENMinor(limit - spent)}`}
+                      : percent > pace + 10
+                        ? `Vas más rápido que el mes (${percent}% gastado, ${pace}% del mes) · Disponible ${formatPENMinor(limit - spent)}`
+                        : `Disponible ${formatPENMinor(limit - spent)}`}
                   </Text>
                 </View>
               );
@@ -389,7 +411,6 @@ export function FinanceDashboard() {
             </Pressable>
           </View>
         )}
-        {expenseCategories.length === 0 ? null : null}
       </View>
     );
   };
@@ -1322,6 +1343,14 @@ const styles = StyleSheet.create({
   progressFill: { height: '100%', borderRadius: 4, backgroundColor: theme.colors.primary },
   incomeFill: { backgroundColor: '#68A77C' },
   progressOver: { backgroundColor: theme.colors.danger },
+  paceMarker: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 2,
+    backgroundColor: theme.colors.ink,
+  },
+  budgetWarning: { color: theme.colors.danger },
   transactionMeta: { marginTop: 5, color: theme.colors.muted, fontSize: 9 },
   budgetList: {
     paddingHorizontal: 13,

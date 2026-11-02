@@ -1,12 +1,60 @@
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
 import { ModuleCard } from '@/components/ModuleCard';
+import { firstDayOfCurrentMonth, loadFinanceSnapshot, localToday } from '@/features/finance/api';
+import { monthElapsedPercent } from '@/features/finance/financePlanning';
+import { loadFitness } from '@/features/health/api';
+import { homeInsights, type Insight } from '@/features/home/homeInsights';
 import { theme } from '@/theme';
+
+const INSIGHT_ICONS = {
+  alert: 'alert-circle-outline',
+  info: 'information-outline',
+  good: 'check-circle-outline',
+} as const;
+
+async function loadInsights(): Promise<Insight[]> {
+  const month = firstDayOfCurrentMonth();
+  const today = localToday();
+  // A disabled module or failed request just means fewer insights, never a broken home screen.
+  const [finance, fitness] = await Promise.allSettled([loadFinanceSnapshot(month), loadFitness()]);
+  const snapshot = finance.status === 'fulfilled' ? finance.value : null;
+  const names = new Map(snapshot?.categories.map((category) => [category.id, category.name]));
+  const spent = new Map(
+    snapshot?.summary?.categories.map((entry) => [entry.category_id, entry.amount_minor]),
+  );
+  return homeInsights({
+    today,
+    monthPacePercent: monthElapsedPercent(month, today),
+    budgets: (snapshot?.budgets ?? []).map((budget) => ({
+      name: names.get(budget.category_id) ?? 'Una categoría',
+      spentMinor: spent.get(budget.category_id) ?? '0',
+      limitMinor: budget.amount_minor,
+    })),
+    workouts: fitness.status === 'fulfilled' ? fitness.value.history : [],
+  });
+}
 
 export default function HomePage() {
   const { session } = useAuth();
+  const [insights, setInsights] = useState<Insight[]>([]);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      loadInsights()
+        .then((value) => {
+          if (active) setInsights(value);
+        })
+        .catch(() => undefined);
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
   const name =
     session?.user.user_metadata?.display_name ?? session?.user.email?.split('@')[0] ?? 'hola';
   return (
@@ -39,6 +87,20 @@ export default function HomePage() {
             <Text style={styles.artSpark}>✦</Text>
           </View>
         </View>
+        {insights.length ? (
+          <View style={styles.insights}>
+            {insights.map((insight) => (
+              <View key={insight.text} style={styles.insight} accessibilityRole="text">
+                <MaterialCommunityIcons
+                  name={INSIGHT_ICONS[insight.tone]}
+                  size={18}
+                  color={insight.tone === 'alert' ? theme.colors.danger : theme.colors.primary}
+                />
+                <Text style={styles.insightText}>{insight.text}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
         <View style={styles.sectionHeading}>
           <View>
             <Text style={styles.sectionTitle}>Tu vida, en un solo lugar</Text>
@@ -176,6 +238,18 @@ const styles = StyleSheet.create({
   sectionHint: { marginTop: 3, color: theme.colors.muted, fontSize: 10 },
   sectionCount: { color: '#8B988F', fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
   modules: { gap: 9 },
+  insights: { gap: 7, marginTop: 14 },
+  insight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+    backgroundColor: 'white',
+  },
+  insightText: { flex: 1, color: theme.colors.ink, fontSize: 11, lineHeight: 16 },
   note: {
     flexDirection: 'row',
     alignItems: 'center',

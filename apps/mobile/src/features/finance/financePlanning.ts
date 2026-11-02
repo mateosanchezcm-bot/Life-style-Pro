@@ -4,3 +4,18 @@ export function potentialSavingsMinor(currentMinor: string, targetMinor: string)
   const target = BigInt(targetMinor);
   return current > target ? (current - target).toString() : null;
 }
+
+/** Share of the month already elapsed (0–100) for `monthStart` (YYYY-MM-01) as of `today` (YYYY-MM-DD). */
+export function monthElapsedPercent(monthStart: string, today: string): number {
+  const month = monthStart.slice(0, 7);
+  if (today.slice(0, 7) < month) return 0;
+  if (today.slice(0, 7) > month) return 100;
+  const [year, monthNumber] = month.split('-').map(Number);
+  const days = new Date(Date.UTC(year!, monthNumber!, 0)).getUTCDate();
+  return Math.round((Number(today.slice(8, 10)) * 100) / days);
+}
+
+/** Income of the month not yet given a budget; negative when budgets exceed income. */
+export function unassignedMinor(incomeMinor: string, budgetMinors: string[]): bigint {
+  return budgetMinors.reduce((rest, value) => rest - BigInt(value), BigInt(incomeMinor));
+}

@@ -137,6 +137,8 @@ export type WorkoutExerciseSnapshot = {
   name: string;
   sets: number;
   reps: number;
+  /** Load per set in kg; absent on bodyweight work and on logs saved before it existed. */
+  weightKg?: number;
 };
 export type FitnessRoutine = {
   id: string;

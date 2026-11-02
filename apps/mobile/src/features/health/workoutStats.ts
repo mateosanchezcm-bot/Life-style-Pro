@@ -62,3 +62,53 @@ export function workoutStats(logs: WorkoutLog[], today: string, weeks = 8): Work
       .slice(0, 5),
   };
 }
+
+const exerciseKey = (exercise: { exerciseId?: string; name: string }) =>
+  exercise.exerciseId ?? exercise.name.trim().toLowerCase();
+
+/** Estimated one-rep max (Epley); a single rep is the max itself. */
+export function estimatedOneRepMax(weightKg: number, reps: number): number {
+  return reps === 1 ? weightKg : Math.round(weightKg * (1 + reps / 30) * 10) / 10;
+}
+
+export type PersonalRecord = {
+  name: string;
+  weightKg: number;
+  reps: number;
+  oneRepMax: number;
+  on: string;
+};
+
+/** Best estimated 1RM per exercise among loaded entries, highest first. */
+export function personalRecords(logs: WorkoutLog[], limit = 5): PersonalRecord[] {
+  const best = new Map<string, PersonalRecord>();
+  for (const log of logs)
+    for (const exercise of log.exercises) {
+      if (!exercise.weightKg) continue;
+      const oneRepMax = estimatedOneRepMax(exercise.weightKg, exercise.reps);
+      const key = exerciseKey(exercise);
+      if ((best.get(key)?.oneRepMax ?? -1) >= oneRepMax) continue;
+      best.set(key, {
+        name: exercise.name,
+        weightKg: exercise.weightKg,
+        reps: exercise.reps,
+        oneRepMax,
+        on: log.performed_on,
+      });
+    }
+  return [...best.values()].sort((a, b) => b.oneRepMax - a.oneRepMax).slice(0, limit);
+}
+
+/** Most recent logged entry of the same exercise, to show as the target to beat. */
+export function lastEntryFor(
+  logs: WorkoutLog[],
+  exercise: { exerciseId?: string; name: string },
+): (WorkoutLog['exercises'][number] & { on: string }) | null {
+  const key = exerciseKey(exercise);
+  let found: (WorkoutLog['exercises'][number] & { on: string }) | null = null;
+  for (const log of logs)
+    for (const entry of log.exercises)
+      if (exerciseKey(entry) === key && (!found || log.performed_on > found.on))
+        found = { ...entry, on: log.performed_on };
+  return found;
+}

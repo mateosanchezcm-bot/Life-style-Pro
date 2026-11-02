@@ -86,3 +86,31 @@ export function searchExerciseCatalog(
     ),
   );
 }
+
+export type CatalogFilters = { bodyPart?: string; equipment?: string };
+
+/** Most common values of a facet, so filter chips stay short and useful. */
+export function catalogFacet(
+  items: ExerciseCatalogItem[],
+  field: keyof CatalogFilters,
+  limit = 8,
+): string[] {
+  const counts = new Map<string, number>();
+  for (const item of items)
+    if (item[field]) counts.set(item[field], (counts.get(item[field]) ?? 0) + 1);
+  return [...counts]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([value]) => value);
+}
+
+export function filterExerciseCatalog(
+  items: ExerciseCatalogItem[],
+  filters: CatalogFilters,
+): ExerciseCatalogItem[] {
+  return items.filter(
+    (item) =>
+      (!filters.bodyPart || item.bodyPart === filters.bodyPart) &&
+      (!filters.equipment || item.equipment === filters.equipment),
+  );
+}

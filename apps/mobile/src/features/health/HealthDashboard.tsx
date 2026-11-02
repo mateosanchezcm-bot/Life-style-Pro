@@ -32,6 +32,7 @@ import {
 import { ExerciseLibrary } from './ExerciseLibrary';
 import { TrainingCalendarPreview } from './TrainingCalendarPreview';
 import { WorkoutStatsCard } from './WorkoutStatsCard';
+import { lastEntryFor } from './workoutStats';
 import type { ExerciseCatalogItem } from './exerciseCatalog';
 
 type Mode = 'fitness' | 'nutrition';
@@ -67,6 +68,7 @@ export function HealthDashboard({ mode }: { mode: Mode }) {
   const [sets, setSets] = useState('3');
   const [reps, setReps] = useState('10');
   const [duration, setDuration] = useState('');
+  const [load, setLoad] = useState('');
   const [weight, setWeight] = useState('');
   const [waist, setWaist] = useState('');
 
@@ -120,6 +122,12 @@ export function HealthDashboard({ mode }: { mode: Mode }) {
     }
   };
   const ownerId = session?.user.id;
+  const lastEntry = exerciseName.trim()
+    ? lastEntryFor(history, {
+        exerciseId: selectedExercise?.id ?? exerciseReferenceId ?? undefined,
+        name: exerciseName,
+      })
+    : null;
   const pageTitle = mode === 'fitness' ? 'Fitness' : 'Nutrición';
   const mealsToday = entries.filter(
     (entry) => entry.entry_type === 'meal' && localDateKey(entry.consumed_at) === today(),
@@ -196,6 +204,14 @@ export function HealthDashboard({ mode }: { mode: Mode }) {
                     compact
                   />
                   <Field
+                    label="Peso (kg)"
+                    value={load}
+                    onChangeText={setLoad}
+                    keyboardType="decimal-pad"
+                    placeholder="Opcional"
+                    compact
+                  />
+                  <Field
                     label="Minutos"
                     value={duration}
                     onChangeText={setDuration}
@@ -220,6 +236,12 @@ export function HealthDashboard({ mode }: { mode: Mode }) {
                     {selectedExercise.equipment.replaceAll('_', ' ')}
                   </Text>
                 )}
+                {lastEntry && (
+                  <Text style={styles.helper}>
+                    Última vez ({lastEntry.on}): {lastEntry.sets} × {lastEntry.reps}
+                    {lastEntry.weightKg ? ` · ${lastEntry.weightKg} kg` : ''}
+                  </Text>
+                )}
                 <ActionButton
                   label="Guardar sesión"
                   loading={saving}
@@ -240,6 +262,9 @@ export function HealthDashboard({ mode }: { mode: Mode }) {
                                   name: exerciseName,
                                   sets: Number(sets),
                                   reps: Number(reps),
+                                  ...(load.trim()
+                                    ? { weightKg: Number(load.replace(',', '.')) }
+                                    : {}),
                                 },
                               ]
                             : [],
