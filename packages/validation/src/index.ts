@@ -127,6 +127,7 @@ export const workoutLogSchema = z.object({
         name: z.string().trim().min(1).max(80),
         sets: z.number().int().min(1).max(30),
         reps: z.number().int().min(1).max(1000),
+        weightKg: z.number().min(0).max(1000).multipleOf(0.25).optional(),
       }),
     )
     .max(40),

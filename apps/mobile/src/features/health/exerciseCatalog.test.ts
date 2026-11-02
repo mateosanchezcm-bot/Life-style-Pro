@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  catalogFacet,
+  filterExerciseCatalog,
   normalizeExerciseCatalog,
   searchExerciseCatalog,
   verifiedCatalogImage,
@@ -55,5 +57,47 @@ describe('RepDB exercise catalog adapter', () => {
       ],
     });
     expect(searchExerciseCatalog(catalog, 'pectoral').map((item) => item.id)).toEqual(['press-1']);
+  });
+});
+
+describe('catalog filters', () => {
+  const catalog = normalizeExerciseCatalog({
+    exercises: [
+      {
+        id: 'a',
+        name_es: 'Sentadilla',
+        equipment: 'barbell',
+        body_part: 'upper_legs',
+        images: { flat: {} },
+      },
+      {
+        id: 'b',
+        name_es: 'Zancada',
+        equipment: 'dumbbell',
+        body_part: 'upper_legs',
+        images: { flat: {} },
+      },
+      {
+        id: 'c',
+        name_es: 'Curl',
+        equipment: 'dumbbell',
+        body_part: 'upper_arms',
+        images: { flat: {} },
+      },
+    ],
+  });
+
+  it('lists the most common facet values first', () => {
+    expect(catalogFacet(catalog, 'bodyPart')).toEqual(['upper_legs', 'upper_arms']);
+    expect(catalogFacet(catalog, 'equipment', 1)).toEqual(['dumbbell']);
+  });
+
+  it('combines body part and equipment filters', () => {
+    expect(
+      filterExerciseCatalog(catalog, { bodyPart: 'upper_legs', equipment: 'dumbbell' }).map(
+        (i) => i.id,
+      ),
+    ).toEqual(['b']);
+    expect(filterExerciseCatalog(catalog, {})).toHaveLength(3);
   });
 });

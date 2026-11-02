@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkoutLog } from '@lsp/api-contracts';
-import { weekStart, workoutStats } from './workoutStats';
+import {
+  estimatedOneRepMax,
+  lastEntryFor,
+  personalRecords,
+  weekStart,
+  workoutStats,
+} from './workoutStats';
 
 const log = (performed_on: string, over: Partial<WorkoutLog> = {}): WorkoutLog => ({
   id: performed_on,
@@ -42,5 +48,44 @@ describe('workout progress stats', () => {
       { weekStart: '2026-11-02', sessions: 1, volume: 30 },
     ]);
     expect(stats.topExercises.map((item) => item.name)).toEqual(['Sentadilla', 'Flexiones']);
+  });
+});
+
+describe('strength records', () => {
+  it('estimates one-rep max with Epley and keeps single reps as-is', () => {
+    expect(estimatedOneRepMax(100, 1)).toBe(100);
+    expect(estimatedOneRepMax(60, 10)).toBe(80);
+  });
+
+  it('keeps the best estimated max per exercise and skips unloaded work', () => {
+    const records = personalRecords([
+      log('2026-10-20', {
+        exercises: [{ exerciseId: 'squat', name: 'Sentadilla', sets: 3, reps: 10, weightKg: 60 }],
+      }),
+      log('2026-10-27', {
+        exercises: [{ exerciseId: 'squat', name: 'Sentadilla', sets: 3, reps: 5, weightKg: 70 }],
+      }),
+      log('2026-10-28', { exercises: [{ name: 'Flexiones', sets: 3, reps: 20 }] }),
+    ]);
+    expect(records).toEqual([
+      { name: 'Sentadilla', weightKg: 70, reps: 5, oneRepMax: 81.7, on: '2026-10-27' },
+    ]);
+  });
+
+  it('finds the latest entry of an exercise by id or name', () => {
+    const logs = [
+      log('2026-10-20', {
+        exercises: [{ exerciseId: 'squat', name: 'Sentadilla', sets: 3, reps: 8, weightKg: 50 }],
+      }),
+      log('2026-10-27', {
+        exercises: [{ exerciseId: 'squat', name: 'Sentadilla', sets: 4, reps: 6, weightKg: 55 }],
+      }),
+    ];
+    expect(lastEntryFor(logs, { exerciseId: 'squat', name: 'x' })).toMatchObject({
+      sets: 4,
+      weightKg: 55,
+      on: '2026-10-27',
+    });
+    expect(lastEntryFor(logs, { name: 'Remo' })).toBeNull();
   });
 });

@@ -1,10 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { WorkoutLog } from '@lsp/api-contracts';
 import { theme } from '@/theme';
-import { workoutStats } from './workoutStats';
+import { personalRecords, workoutStats } from './workoutStats';
 
 export function WorkoutStatsCard({ history, today }: { history: WorkoutLog[]; today: string }) {
   const stats = workoutStats(history, today);
+  const records = personalRecords(history);
   const maxSessions = Math.max(1, ...stats.weekly.map((week) => week.sessions));
   if (!history.length)
     return (
@@ -49,8 +50,22 @@ export function WorkoutStatsCard({ history, today }: { history: WorkoutLog[]; to
           ))}
         </>
       ) : null}
+      {records.length ? (
+        <>
+          <Text style={styles.title}>Mejores marcas · 1RM estimado</Text>
+          {records.map((item) => (
+            <View key={item.name} style={styles.row}>
+              <Text style={styles.name}>{item.name}</Text>
+              <Text style={styles.muted}>
+                {item.oneRepMax} kg ({item.weightKg} kg × {item.reps})
+              </Text>
+            </View>
+          ))}
+        </>
+      ) : null}
       <Text style={styles.muted}>
-        Calculado con tus registros reales. Volumen = series × repeticiones; no se registra carga.
+        Calculado con tus registros reales. Volumen = series × repeticiones. El 1RM es una
+        estimación a partir del peso que registres, no una prueba máxima.
       </Text>
     </View>
   );

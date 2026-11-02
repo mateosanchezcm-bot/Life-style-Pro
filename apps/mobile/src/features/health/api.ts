@@ -2,6 +2,7 @@ import type {
   BodyMeasurement,
   FitnessRoutine,
   NutritionEntry,
+  WorkoutExerciseSnapshot,
   WorkoutLog,
 } from '@lsp/api-contracts';
 import { bodyMeasurementSchema, mealEntrySchema, workoutLogSchema } from '@lsp/validation';
@@ -105,7 +106,7 @@ export async function saveWorkout(
     title: string;
     performedOn: string;
     durationMinutes: number | null;
-    exercises: { exerciseId?: string; name: string; sets: number; reps: number }[];
+    exercises: WorkoutExerciseSnapshot[];
     notes: string;
   },
 ): Promise<void> {

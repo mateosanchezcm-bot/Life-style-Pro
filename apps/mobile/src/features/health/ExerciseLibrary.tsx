@@ -4,6 +4,7 @@ import {
   Image,
   Linking,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -12,9 +13,12 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { theme } from '@/theme';
 import {
+  catalogFacet,
   fetchExerciseCatalog,
+  filterExerciseCatalog,
   REPDB_ATTRIBUTION_URL,
   searchExerciseCatalog,
+  type CatalogFilters,
   type ExerciseCatalogItem,
 } from './exerciseCatalog';
 import { FitnessCoach, type SaveRoutineHandler } from './FitnessCoach';
@@ -55,7 +59,18 @@ export function ExerciseLibrary({
       active = false;
     };
   }, [attempt, expanded]);
-  const filtered = useMemo(() => searchExerciseCatalog(items, query).slice(0, 20), [items, query]);
+  const [filters, setFilters] = useState<CatalogFilters>({});
+  const facets = useMemo(
+    () => ({
+      bodyPart: catalogFacet(items, 'bodyPart'),
+      equipment: catalogFacet(items, 'equipment'),
+    }),
+    [items],
+  );
+  const filtered = useMemo(
+    () => searchExerciseCatalog(filterExerciseCatalog(items, filters), query).slice(0, 20),
+    [items, filters, query],
+  );
   const selectedItem = items.find((item) => item.id === selectedId);
 
   if (!expanded) {
@@ -107,6 +122,36 @@ export function ExerciseLibrary({
         placeholderTextColor="#98A49C"
         style={styles.search}
       />
+      {(['bodyPart', 'equipment'] as const).map((field) =>
+        facets[field].length ? (
+          <ScrollView
+            key={field}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+          >
+            {facets[field].map((value) => {
+              const active = filters[field] === value;
+              return (
+                <Pressable
+                  key={value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`Filtrar por ${value.replaceAll('_', ' ')}`}
+                  onPress={() =>
+                    setFilters((current) => ({ ...current, [field]: active ? undefined : value }))
+                  }
+                  style={[styles.chip, active && styles.chipActive]}
+                >
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                    {value.replaceAll('_', ' ')}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null,
+      )}
       {loading && (
         <ActivityIndicator
           accessibilityLabel="Cargando biblioteca"
@@ -252,6 +297,19 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginBottom: 9,
   },
+  chips: { gap: 6, paddingBottom: 8 },
+  chip: {
+    minHeight: 32,
+    justifyContent: 'center',
+    paddingHorizontal: 11,
+    borderRadius: theme.radii.pill,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+    backgroundColor: 'white',
+  },
+  chipActive: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primarySoft },
+  chipText: { color: theme.colors.muted, fontSize: 11, fontWeight: '600' },
+  chipTextActive: { color: theme.colors.primary, fontWeight: '800' },
   exercise: {
     minHeight: 74,
     flexDirection: 'row',

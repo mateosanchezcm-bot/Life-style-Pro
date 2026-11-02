@@ -72,6 +72,14 @@ describe('validation contracts', () => {
         exercises: [{ name: 'Sentadilla', sets: 31, reps: 10 }],
       }).success,
     ).toBe(false);
+    const loaded = (weightKg: number) =>
+      workoutLogSchema.safeParse({
+        ...workout,
+        exercises: [{ name: 'Sentadilla', sets: 3, reps: 10, weightKg }],
+      });
+    expect(loaded(42.5).data?.exercises[0]?.weightKg).toBe(42.5);
+    expect(loaded(-5).success).toBe(false);
+    expect(loaded(42.3).success).toBe(false);
   });
 
   it('requires at least one valid body measurement', () => {
