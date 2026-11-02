@@ -1,0 +1,18 @@
+{
+  "name": "@lifestylepro/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lógica de dominio pura y determinista de LIFE STYLE PRO: finanzas, proyecciones, fitness.",
+  "type": "module",
+  "exports": {
+    "./finance": "./src/finance/money.ts",
+    "./projections": "./src/projections/savings.ts",
+    "./fitness": "./src/fitness/bmr.ts"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}
