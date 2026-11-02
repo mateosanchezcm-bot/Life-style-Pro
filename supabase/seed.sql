@@ -1,0 +1,3 @@
+-- Reference catalog is seeded by the initial migration. Keep this file empty
+-- of personal accounts and production data; local test identities are created
+-- by test fixtures and the documented owner bootstrap flow.

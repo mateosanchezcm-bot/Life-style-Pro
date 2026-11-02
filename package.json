@@ -1,17 +1,40 @@
 {
-  "name": "lifestylepro",
+  "name": "life-style-pro",
+  "version": "0.1.0",
   "private": true,
-  "version": "0.0.0",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
-    "test": "npm test --workspaces --if-present",
-    "test:db": "bash scripts/db/test-migrations.sh",
+    "dev": "pnpm --parallel --filter @lsp/mobile --filter @lsp/admin dev",
+    "dev:mobile": "pnpm --filter @lsp/mobile dev",
+    "dev:admin": "pnpm --filter @lsp/admin dev",
+    "build": "pnpm --filter @lsp/admin build && pnpm --filter @lsp/mobile build:android",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test && vitest run supabase/functions",
+    "test:e2e": "pnpm --filter @lsp/admin test:e2e",
+    "format:check": "prettier --check .",
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "supabase:reset": "supabase db reset",
+    "supabase:test": "supabase test db",
+    "bootstrap:owner": "node --env-file=.env.local scripts/bootstrap-owner.mjs",
+    "e2e:setup": "node --env-file=.env.local apps/admin/scripts/seed-local-e2e.mjs",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "check:ecosystem": "bash scripts/check-ecosystem.sh"
   },
-  "engines": {
-    "node": ">=22.18"
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^22.19.0",
+    "eslint": "^10.0.0",
+    "eslint-config-next": "^16.1.0",
+    "prettier": "^3.6.2",
+    "supabase": "^2.54.11",
+    "typescript-eslint": "^8.45.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
   }
 }

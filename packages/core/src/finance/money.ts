@@ -38,7 +38,9 @@ export function sumMinor(items: readonly Money[], currency?: string): Money {
   let total = 0;
   for (const item of items) {
     if (item.currency !== target) {
-      throw new TypeError(`No se puede sumar ${item.currency} con ${target}: convierte la moneda primero`);
+      throw new TypeError(
+        `No se puede sumar ${item.currency} con ${target}: convierte la moneda primero`,
+      );
     }
     total += item.amountMinor;
   }

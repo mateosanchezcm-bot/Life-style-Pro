@@ -8,24 +8,24 @@ Estados: **Disponible** (existe y es compatible) · **Instalado** (ya en el repo
 
 ## 1. Skills
 
-| Elemento | Fuente | Tipo | Estado | Prioridad | Dependencias |
-| --- | --- | --- | --- | --- | --- |
-| Replica (11) | `Jakeschincariol/replica-skill` MIT, copiado en `.claude/skills/replica-*` | Skill | Instalado | Recomendable | Python ≥ 3.8 |
-| Expo / React Native | plugin `expo` | Plugin (23 skills + MCP) | Disponible | Imprescindible | Cuenta Expo |
-| Supabase / PostgreSQL | plugin `supabase` | Plugin (2 skills + MCP) | Disponible | Imprescindible | Cuenta Supabase |
-| Gemini | marketplace `google-gemini/gemini-skills` | Plugin (skills) | Disponible | Imprescindible | — |
-| TypeScript | plugin `typescript-lsp` | Plugin (LSP) | Disponible | Recomendable | `npm i -g typescript-language-server typescript` |
-| UI/UX | plugin `frontend-design` (+ skills de `figma`, opcional) | Plugin | Disponible | Recomendable | — |
-| Next.js | plugin `vercel` | Plugin (skills + hooks + MCP) | Disponible, no activado | Opcional | Solo si la web va en Vercel |
-| Testing | plugin `superpowers` (TDD) + `replica-test` | Plugin/Skill | Disponible | Recomendable | Playwright para web |
-| Seguridad | plugin `security-guidance` + `lsp-seguridad` | Plugin (hooks) + Skill | Disponible / Instalado | Recomendable | — |
-| Ollama | sin skill oficial → `lsp-ollama` | Skill propio | Instalado | Recomendable | Ollama local o servidor |
-| Agentes IA | `lsp-ai-agents` | Skill propio | Instalado | Imprescindible | Gemini, Supabase |
-| Finanzas | `lsp-finanzas` | Skill propio | Instalado | Imprescindible | — |
-| Proyecciones | `lsp-proyecciones` | Skill propio | Instalado | Imprescindible | — |
-| Fitness | `lsp-fitness` | Skill propio | Instalado | Imprescindible | — |
-| SaaS | `lsp-saas` + plugins `revenuecat`, `stripe` | Skill propio + plugins | Instalado / Disponible | Imprescindible | Cuentas RevenueCat/Stripe |
-| Ecosistema | `lsp-ecosistema` + `scripts/check-ecosystem.sh` | Skill propio | Instalado | Recomendable | — |
+| Elemento              | Fuente                                                                     | Tipo                          | Estado                  | Prioridad      | Dependencias                                     |
+| --------------------- | -------------------------------------------------------------------------- | ----------------------------- | ----------------------- | -------------- | ------------------------------------------------ |
+| Replica (11)          | `Jakeschincariol/replica-skill` MIT, copiado en `.claude/skills/replica-*` | Skill                         | Instalado               | Recomendable   | Python ≥ 3.8                                     |
+| Expo / React Native   | plugin `expo`                                                              | Plugin (23 skills + MCP)      | Disponible              | Imprescindible | Cuenta Expo                                      |
+| Supabase / PostgreSQL | plugin `supabase`                                                          | Plugin (2 skills + MCP)       | Disponible              | Imprescindible | Cuenta Supabase                                  |
+| Gemini                | marketplace `google-gemini/gemini-skills`                                  | Plugin (skills)               | Disponible              | Imprescindible | —                                                |
+| TypeScript            | plugin `typescript-lsp`                                                    | Plugin (LSP)                  | Disponible              | Recomendable   | `npm i -g typescript-language-server typescript` |
+| UI/UX                 | plugin `frontend-design` (+ skills de `figma`, opcional)                   | Plugin                        | Disponible              | Recomendable   | —                                                |
+| Next.js               | plugin `vercel`                                                            | Plugin (skills + hooks + MCP) | Disponible, no activado | Opcional       | Solo si la web va en Vercel                      |
+| Testing               | plugin `superpowers` (TDD) + `replica-test`                                | Plugin/Skill                  | Disponible              | Recomendable   | Playwright para web                              |
+| Seguridad             | plugin `security-guidance` + `lsp-seguridad`                               | Plugin (hooks) + Skill        | Disponible / Instalado  | Recomendable   | —                                                |
+| Ollama                | sin skill oficial → `lsp-ollama`                                           | Skill propio                  | Instalado               | Recomendable   | Ollama local o servidor                          |
+| Agentes IA            | `lsp-ai-agents`                                                            | Skill propio                  | Instalado               | Imprescindible | Gemini, Supabase                                 |
+| Finanzas              | `lsp-finanzas`                                                             | Skill propio                  | Instalado               | Imprescindible | —                                                |
+| Proyecciones          | `lsp-proyecciones`                                                         | Skill propio                  | Instalado               | Imprescindible | —                                                |
+| Fitness               | `lsp-fitness`                                                              | Skill propio                  | Instalado               | Imprescindible | —                                                |
+| SaaS                  | `lsp-saas` + plugins `revenuecat`, `stripe`                                | Skill propio + plugins        | Instalado / Disponible  | Imprescindible | Cuentas RevenueCat/Stripe                        |
+| Ecosistema            | `lsp-ecosistema` + `scripts/check-ecosystem.sh`                            | Skill propio                  | Instalado               | Recomendable   | —                                                |
 
 ## 2. Plugins y MCP
 
@@ -33,40 +33,46 @@ Los MCP llegan dentro de los plugins oficiales (`enabledPlugins` en `.claude/set
 `.mcp.json` solo redefine Supabase para forzar solo lectura (el ámbito de proyecto tiene prioridad
 sobre el servidor del plugin).
 
-| Servicio | Endpoint oficial | Auth | Estado | Prioridad |
-| --- | --- | --- | --- | --- |
-| Supabase | `https://mcp.supabase.com/mcp?project_ref=…&read_only=true` | OAuth | Pendiente (login + `SUPABASE_PROJECT_REF`) | Imprescindible |
-| Expo | `https://mcp.expo.dev/mcp` | OAuth | Pendiente (login) | Imprescindible |
-| Context7 | `https://mcp.context7.com/mcp` | Ninguna | Disponible | Imprescindible |
-| RevenueCat | `https://mcp.revenuecat.ai/mcp` | OAuth | Pendiente | Imprescindible |
-| GitHub | `https://api.githubcopilot.com/mcp/` | `GITHUB_PERSONAL_ACCESS_TOKEN` | Pendiente (token) | Recomendable |
-| Playwright | `npx @playwright/mcp@latest` | Ninguna | Disponible | Recomendable (web) |
-| Sentry | `https://mcp.sentry.dev/mcp` | OAuth | Pendiente | Recomendable |
-| Stripe | `https://mcp.stripe.com` | OAuth | Pendiente | Recomendable |
-| Resend | `https://mcp.resend.com/mcp` | OAuth / clave | Pendiente | Recomendable |
-| Figma | `https://mcp.figma.com/mcp` | OAuth | Disponible, no activado | Opcional |
-| PostHog | `https://mcp.posthog.com/mcp` | OAuth | Disponible, no activado | Opcional |
-| Filesystem | `@modelcontextprotocol/server-filesystem` | — | **Descartado** | — |
-| Sequential Thinking | `@modelcontextprotocol/server-sequential-thinking` | — | **Descartado** | — |
+| Servicio            | Endpoint oficial                                            | Auth                           | Estado                                     | Prioridad          |
+| ------------------- | ----------------------------------------------------------- | ------------------------------ | ------------------------------------------ | ------------------ |
+| Supabase            | `https://mcp.supabase.com/mcp?project_ref=…&read_only=true` | OAuth                          | Pendiente (login + `SUPABASE_PROJECT_REF`) | Imprescindible     |
+| Expo                | `https://mcp.expo.dev/mcp`                                  | OAuth                          | Pendiente (login)                          | Imprescindible     |
+| Context7            | `https://mcp.context7.com/mcp`                              | Ninguna                        | Disponible                                 | Imprescindible     |
+| RevenueCat          | `https://mcp.revenuecat.ai/mcp`                             | OAuth                          | Pendiente                                  | Imprescindible     |
+| GitHub              | `https://api.githubcopilot.com/mcp/`                        | `GITHUB_PERSONAL_ACCESS_TOKEN` | Pendiente (token)                          | Recomendable       |
+| Playwright          | `npx @playwright/mcp@latest`                                | Ninguna                        | Disponible                                 | Recomendable (web) |
+| Sentry              | `https://mcp.sentry.dev/mcp`                                | OAuth                          | Pendiente                                  | Recomendable       |
+| Stripe              | `https://mcp.stripe.com`                                    | OAuth                          | Pendiente                                  | Recomendable       |
+| Resend              | `https://mcp.resend.com/mcp`                                | OAuth / clave                  | Pendiente                                  | Recomendable       |
+| Figma               | `https://mcp.figma.com/mcp`                                 | OAuth                          | Disponible, no activado                    | Opcional           |
+| PostHog             | `https://mcp.posthog.com/mcp`                               | OAuth                          | Disponible, no activado                    | Opcional           |
+| Filesystem          | `@modelcontextprotocol/server-filesystem`                   | —                              | **Descartado**                             | —                  |
+| Sequential Thinking | `@modelcontextprotocol/server-sequential-thinking`          | —                              | **Descartado**                             | —                  |
 
 Opcionales: actívalos solo en tu `.claude/settings.local.json`:
 
 ```json
-{ "enabledPlugins": { "figma@claude-plugins-official": true, "posthog@claude-plugins-official": true, "vercel@claude-plugins-official": true } }
+{
+  "enabledPlugins": {
+    "figma@claude-plugins-official": true,
+    "posthog@claude-plugins-official": true,
+    "vercel@claude-plugins-official": true
+  }
+}
 ```
 
 ## 3. Integraciones del producto
 
-| Integración | Paquete / servicio | Dónde corre | Prioridad | Nota |
-| --- | --- | --- | --- | --- |
-| Supabase | `@supabase/supabase-js`, Edge Functions | App + servidor | Imprescindible | Anon key en la app, service_role solo en el servidor |
-| Gemini API | `@google/genai` | Edge Functions | Imprescindible | `@google/generative-ai` está obsoleto |
-| RevenueCat | `react-native-purchases` | App + webhooks | Imprescindible | No funciona en Expo Go |
-| Expo Notifications | `expo-notifications` + EAS | App + servidor | Recomendable | Requiere development build |
-| Almacenamiento multimedia | Supabase Storage | Servidor | Recomendable | Buckets privados + URLs firmadas |
-| Resend | `resend` | Edge Functions | Recomendable | Dominio verificado (SPF/DKIM) |
-| Stripe | Stripe Checkout/Portal | Web + webhooks | Opcional | No para suscripciones dentro de la app |
-| Ollama | `ollama` | Local / servidor propio | Opcional | Nunca en el móvil |
+| Integración               | Paquete / servicio                      | Dónde corre             | Prioridad      | Nota                                                 |
+| ------------------------- | --------------------------------------- | ----------------------- | -------------- | ---------------------------------------------------- |
+| Supabase                  | `@supabase/supabase-js`, Edge Functions | App + servidor          | Imprescindible | Anon key en la app, service_role solo en el servidor |
+| Gemini API                | `@google/genai`                         | Edge Functions          | Imprescindible | `@google/generative-ai` está obsoleto                |
+| RevenueCat                | `react-native-purchases`                | App + webhooks          | Imprescindible | No funciona en Expo Go                               |
+| Expo Notifications        | `expo-notifications` + EAS              | App + servidor          | Recomendable   | Requiere development build                           |
+| Almacenamiento multimedia | Supabase Storage                        | Servidor                | Recomendable   | Buckets privados + URLs firmadas                     |
+| Resend                    | `resend`                                | Edge Functions          | Recomendable   | Dominio verificado (SPF/DKIM)                        |
+| Stripe                    | Stripe Checkout/Portal                  | Web + webhooks          | Opcional       | No para suscripciones dentro de la app               |
+| Ollama                    | `ollama`                                | Local / servidor propio | Opcional       | Nunca en el móvil                                    |
 
 No se instaló ningún paquete npm: el repositorio aún no tiene código de aplicación.
 
@@ -83,16 +89,16 @@ No se instaló ningún paquete npm: el repositorio aún no tiene código de apli
 
 ## 5. Riesgos y mitigaciones
 
-| Riesgo | Mitigación aplicada |
-| --- | --- |
-| Claves de IA/pagos en el binario | Regla 1 de `CLAUDE.md`; variables separadas en `.env.example` |
-| Claude leyendo `.env`, certificados o keystores | `permissions.deny` en `.claude/settings.json` |
-| MCP de Supabase escribiendo en producción | `read_only=true` + `project_ref` de desarrollo |
-| Despliegues accidentales | `ask` para `supabase db push`, `functions deploy`, `eas build/update`, `git push`; `deny` para `eas submit`, `db reset --linked`, `push --force` |
-| Stripe MCP en modo live | Autorizar solo con la cuenta en modo prueba |
-| Hooks de plugins de terceros | Solo plugins necesarios; `vercel`/`posthog` fuera por defecto |
-| Datos de salud/finanzas | RLS, buckets privados, scrubbing en analítica (`lsp-fitness`, `lsp-seguridad`) |
-| Ollama expuesto | Solo local o tras proxy autenticado (`lsp-ollama`) |
+| Riesgo                                          | Mitigación aplicada                                                                                                                              |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Claves de IA/pagos en el binario                | Regla 1 de `CLAUDE.md`; variables separadas en `.env.example`                                                                                    |
+| Claude leyendo `.env`, certificados o keystores | `permissions.deny` en `.claude/settings.json`                                                                                                    |
+| MCP de Supabase escribiendo en producción       | `read_only=true` + `project_ref` de desarrollo                                                                                                   |
+| Despliegues accidentales                        | `ask` para `supabase db push`, `functions deploy`, `eas build/update`, `git push`; `deny` para `eas submit`, `db reset --linked`, `push --force` |
+| Stripe MCP en modo live                         | Autorizar solo con la cuenta en modo prueba                                                                                                      |
+| Hooks de plugins de terceros                    | Solo plugins necesarios; `vercel`/`posthog` fuera por defecto                                                                                    |
+| Datos de salud/finanzas                         | RLS, buckets privados, scrubbing en analítica (`lsp-fitness`, `lsp-seguridad`)                                                                   |
+| Ollama expuesto                                 | Solo local o tras proxy autenticado (`lsp-ollama`)                                                                                               |
 
 ## 6. Puesta en marcha para cada miembro del equipo
 

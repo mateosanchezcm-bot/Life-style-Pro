@@ -37,3 +37,15 @@ __pycache__/
 coverage/
 playwright-report/
 test-results/
+.pnpm-store/
+.claude-flow/
+.swarm/
+build/
+apps/*/.env*
+!apps/*/.env.example
+*.log
+Thumbs.db
+
+# Cachés locales de herramientas
+.codex-tmp/
+/SKILL.md

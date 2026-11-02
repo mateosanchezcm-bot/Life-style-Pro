@@ -13,31 +13,31 @@ App móvil (iOS/Android) de estilo de vida con módulos de **fitness**, **finanz
 
 ## Stack (verificado, ver `docs/ECOSISTEMA.md`)
 
-| Capa | Tecnología |
-| --- | --- |
-| App | Expo + React Native + TypeScript (Expo Router), *development build* (no Expo Go) |
-| Web opcional | Next.js + TypeScript (landing / panel) |
-| Backend | Supabase: Postgres + RLS, Auth, Storage, Edge Functions |
-| IA | Gemini API (`@google/genai`) en Edge Functions; Ollama solo en desarrollo o servidor propio |
-| Suscripciones | RevenueCat (`react-native-purchases`) en la app; Stripe solo para pagos web |
-| Email | Resend desde Edge Functions |
-| Push | `expo-notifications` + EAS |
-| Observabilidad | Sentry (errores), PostHog (analítica, opcional) |
+| Capa           | Tecnología                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| App            | Expo + React Native + TypeScript (Expo Router), _development build_ (no Expo Go)            |
+| Web opcional   | Next.js + TypeScript (landing / panel)                                                      |
+| Backend        | Supabase: Postgres + RLS, Auth, Storage, Edge Functions                                     |
+| IA             | Gemini API (`@google/genai`) en Edge Functions; Ollama solo en desarrollo o servidor propio |
+| Suscripciones  | RevenueCat (`react-native-purchases`) en la app; Stripe solo para pagos web                 |
+| Email          | Resend desde Edge Functions                                                                 |
+| Push           | `expo-notifications` + EAS                                                                  |
+| Observabilidad | Sentry (errores), PostHog (analítica, opcional)                                             |
 
-Estructura (monorepo con npm workspaces):
+Estructura (monorepo con pnpm workspaces; instrucciones de agente detalladas en `AGENTS.md`):
 
 ```
-apps/mobile/        Expo app (pendiente de crear: ver docs/SETUP-APP.md)
-apps/web/           Next.js (opcional)
-packages/core/      lógica pura y testeada: finanzas, proyecciones, fitness
-supabase/           migrations/ (RLS), functions/
-scripts/db/         prueba de migraciones y aislamiento RLS en Postgres local
-docs/               decisiones, reglas de negocio, ecosistema
+apps/mobile/        Expo app (Expo Router): finanzas, fitness, hábitos, nutrición
+apps/admin/         Next.js: consola de administración (usuarios, planes, módulos, auditoría)
+packages/core/      lógica pura y testeada: dinero, proyecciones, BMR
+packages/api-contracts, shared, validation, design-system   contratos y utilidades compartidas
+supabase/           migrations/ (RLS), functions/ (finance-assistant, fitness-coach), tests/database (pgTAP)
+docs/               arquitectura, modelo de datos, seguridad, pruebas, ecosistema
 ```
 
-Comandos: `npm test` (lógica de dominio), `npm run test:db` (migraciones + RLS, requiere
-PostgreSQL local), `npm run check:ecosystem`. Toda migración nueva necesita su comprobación
-en `scripts/db/rls_isolation_test.sql`.
+Comandos: `pnpm verify` (formato, lint, tipos y pruebas unitarias), `pnpm supabase:start` +
+`pnpm supabase:test` (migraciones + RLS con pgTAP), `pnpm check:ecosystem`. Toda migración nueva
+necesita su prueba pgTAP en `supabase/tests/database/`.
 
 ## Reglas no negociables
 
@@ -58,16 +58,16 @@ en `scripts/db/rls_isolation_test.sql`.
 
 ## Skills del proyecto (`.claude/skills/`)
 
-| Skill | Cuándo |
-| --- | --- |
-| `lsp-ai-agents` | Asistente IA, agentes, prompts, tool calling, proveedor Gemini/Ollama |
-| `lsp-ollama` | Modelos locales para desarrollo o servidor propio |
-| `lsp-finanzas` | Cuentas, transacciones, presupuestos, dinero |
-| `lsp-proyecciones` | Proyecciones de ahorro, deuda, peso, metas |
-| `lsp-fitness` | Entrenamientos, métricas corporales, nutrición |
-| `lsp-saas` | Planes, entitlements, RevenueCat, Stripe web, paywall |
-| `lsp-seguridad` | Revisión de seguridad y privacidad antes de cada PR |
-| `lsp-ecosistema` | Auditar/verificar plugins, MCP y variables del equipo |
-| `replica-*` (11) | Analizar y reconstruir funcionalidades de apps de referencia (clean-room) |
+| Skill              | Cuándo                                                                    |
+| ------------------ | ------------------------------------------------------------------------- |
+| `lsp-ai-agents`    | Asistente IA, agentes, prompts, tool calling, proveedor Gemini/Ollama     |
+| `lsp-ollama`       | Modelos locales para desarrollo o servidor propio                         |
+| `lsp-finanzas`     | Cuentas, transacciones, presupuestos, dinero                              |
+| `lsp-proyecciones` | Proyecciones de ahorro, deuda, peso, metas                                |
+| `lsp-fitness`      | Entrenamientos, métricas corporales, nutrición                            |
+| `lsp-saas`         | Planes, entitlements, RevenueCat, Stripe web, paywall                     |
+| `lsp-seguridad`    | Revisión de seguridad y privacidad antes de cada PR                       |
+| `lsp-ecosistema`   | Auditar/verificar plugins, MCP y variables del equipo                     |
+| `replica-*` (11)   | Analizar y reconstruir funcionalidades de apps de referencia (clean-room) |
 
 Plugins oficiales habilitados y su función: ver `docs/ECOSISTEMA.md`.

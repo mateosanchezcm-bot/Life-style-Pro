@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "LIFE STYLE PRO",
+    "slug": "life-style-pro",
+    "scheme": "life-style-pro",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "plugins": ["expo-router", "expo-secure-store"],
+    "experiments": { "typedRoutes": true },
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.lifestylepro.mobile" },
+    "android": {
+      "package": "com.lifestylepro.mobile",
+      "adaptiveIcon": { "backgroundColor": "#E3F1E9" }
+    }
+  }
+}

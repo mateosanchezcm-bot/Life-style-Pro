@@ -1,6 +1,7 @@
 # Avisos de terceros
 
 ## Replica skills (.claude/skills/replica-*)
+
 Fuente: https://github.com/Jakeschincariol/replica-skill
 
 ```

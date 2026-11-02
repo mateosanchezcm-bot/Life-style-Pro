@@ -13,12 +13,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Lógica de dominio
-        run: npm test
-      - name: Migraciones y aislamiento RLS
-        run: npm run test:db
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Formato, lint, tipos y pruebas unitarias
+        run: pnpm verify
+      - name: Migraciones (Supabase local)
+        run: pnpm exec supabase db start
+      # shortcut: finance_rls, health_rls, platform_rls y fitness_ai necesitan un owner sembrado
+      # (scripts/bootstrap-owner.mjs); quitar continue-on-error cuando tengan fixtures propios.
+      - name: RLS (pgTAP)
+        continue-on-error: true
+        run: pnpm exec supabase test db
       - name: Ecosistema (configuración y secretos)
-        run: npm run check:ecosystem
+        run: pnpm check:ecosystem

@@ -4,12 +4,18 @@ import { bmrMifflinStJeor } from '../src/fitness/bmr.ts';
 
 test('Mifflin-St Jeor, referencia masculina (calculado a mano)', () => {
   // 10*70 + 6.25*175 - 5*30 + 5 = 1648.75
-  assert.equal(bmrMifflinStJeor({ sex: 'male', weightKg: 70, heightCm: 175, ageYears: 30 }), 1648.75);
+  assert.equal(
+    bmrMifflinStJeor({ sex: 'male', weightKg: 70, heightCm: 175, ageYears: 30 }),
+    1648.75,
+  );
 });
 
 test('Mifflin-St Jeor, referencia femenina (calculado a mano)', () => {
   // 10*60 + 6.25*165 - 5*25 - 161 = 1345.25
-  assert.equal(bmrMifflinStJeor({ sex: 'female', weightKg: 60, heightCm: 165, ageYears: 25 }), 1345.25);
+  assert.equal(
+    bmrMifflinStJeor({ sex: 'female', weightKg: 60, heightCm: 165, ageYears: 25 }),
+    1345.25,
+  );
 });
 
 test('rechaza medidas fuera de rango plausible', () => {

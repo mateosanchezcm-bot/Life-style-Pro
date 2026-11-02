@@ -28,12 +28,12 @@ npx expo install @supabase/supabase-js react-native-url-polyfill expo-sqlite
 `apps/mobile/lib/supabase.ts`, según el quickstart oficial:
 
 ```ts
-import 'react-native-url-polyfill/auto'
-import 'expo-sqlite/localStorage/install'
-import { createClient } from '@supabase/supabase-js'
+import 'react-native-url-polyfill/auto';
+import 'expo-sqlite/localStorage/install';
+import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!
-const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!;
+const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
 
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
   auth: {
@@ -42,7 +42,7 @@ export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
     persistSession: true,
     detectSessionInUrl: false,
   },
-})
+});
 ```
 
 Pon los valores en `apps/mobile/.env.local` (ignorado por git). Solo la URL y la publishable key:
