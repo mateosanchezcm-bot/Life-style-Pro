@@ -83,3 +83,9 @@ El asistente financiero (Edge Function `finance-assistant`, ver `docs/AI_COACH.m
 - `profiles.briefing_enabled`, `briefing_time` (hora local, por defecto 06:30) y `event_reminder_minutes` (0–1440, por defecto 15; 0 desactiva). Se sincronizan entre dispositivos por el perfil.
 - Los avisos son **notificaciones locales** (`expo-notifications`): cada dispositivo reconstruye su plan desde las citas y tareas de los próximos 8 días con `reminderPlan.ts` (determinista y probado): un resumen matutino por día durante 7 días con conteos reales, un aviso antes de cada cita y uno al vencer cada tarea, máximo 60 (límite de iOS: 64). Funcionan con la app cerrada en Android e iOS. Un cambio hecho en otro dispositivo se refleja al abrir la app en este. La web no tiene avisos.
 - Pendiente: push desde el servidor (Expo Push + tokens de dispositivo + `pg_cron`) para avisar sin abrir la app tras cambios en otro dispositivo; requiere development build con EAS.
+
+## JARVIS — Entrega 3 (voz)
+
+- Sin cambios de esquema. La voz usa `expo-speech` (respuestas habladas) y `expo-speech-recognition` 3.1.3 (dictado, versión para SDK 55; en web usa la Web Speech API del navegador). El micrófono solo se activa al tocar el orbe; no se guarda audio.
+- `voiceCommand.ts` interpreta órdenes en español sin IA ni red (citas con día y hora relativos, tareas con prioridad, hábitos hechos, «qué tengo hoy») y devuelve `unknown` en vez de adivinar. Toda acción se confirma («¿Confirmo, señor?») antes de llamar a las RPC `jarvis_*`. Gemini se añadirá al final para órdenes libres.
+- Wake word «OK JARVIS» con la app cerrada sigue fuera de alcance (ver plan: Android con detector local, iPhone con Siri/Atajos).

@@ -7,7 +7,18 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "plugins": ["expo-router", "expo-secure-store", "expo-notifications"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-notifications",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "JARVIS usa el micrófono solo mientras toca el botón para dictar una orden.",
+          "speechRecognitionPermission": "JARVIS convierte su voz en texto para entender la orden; no se guarda audio."
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": true
     },
