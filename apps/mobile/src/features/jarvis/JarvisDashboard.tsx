@@ -25,6 +25,7 @@ import {
 } from './jarvisPlanner';
 import { syncNotifications } from './notifications';
 import { RemindersCard } from './RemindersCard';
+import { VoicePanel } from './VoicePanel';
 
 type Mode = 'event' | 'task' | 'habit';
 const MODES: { key: Mode; label: string }[] = [
@@ -123,24 +124,11 @@ export function JarvisDashboard() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>
-          <View style={styles.orbRow}>
-            <View style={styles.orb}>
-              <MaterialCommunityIcons
-                name="microphone-outline"
-                size={22}
-                color={theme.colors.dark}
-              />
-            </View>
-            <View style={styles.statusPill}>
-              <View style={styles.liveDot} />
-              <Text style={styles.statusText}>JARVIS · EN LÍNEA</Text>
-            </View>
-          </View>
           <Text style={styles.heroTitle}>{greeting(hour)}</Text>
           <Text style={styles.heroLine}>
             {briefing ? briefingLine(briefing) : (error ?? 'Preparando su resumen…')}
           </Text>
-          <Text style={styles.heroHint}>La voz llega en una próxima entrega.</Text>
+          <VoicePanel briefing={briefing} today={localToday()} onChanged={refresh} />
         </View>
 
         <View style={styles.card}>
