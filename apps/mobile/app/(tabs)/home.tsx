@@ -9,6 +9,8 @@ import { firstDayOfCurrentMonth, loadFinanceSnapshot, localToday } from '@/featu
 import { monthElapsedPercent } from '@/features/finance/financePlanning';
 import { loadFitness } from '@/features/health/api';
 import { homeInsights, type Insight } from '@/features/home/homeInsights';
+import { homeSummary, type HomeSummary } from '@/features/home/homeSummary';
+import { formatPENMinor } from '@lsp/shared';
 import { theme } from '@/theme';
 
 const INSIGHT_ICONS = {
@@ -17,7 +19,22 @@ const INSIGHT_ICONS = {
   good: 'check-circle-outline',
 } as const;
 
-async function loadInsights(): Promise<Insight[]> {
+const WEEKDAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'];
+const MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+
+function todayLabel(date = new Date()): string {
+  return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
+}
+
+type HomeData = {
+  insights: Insight[];
+  summary: HomeSummary;
+  financeReady: boolean;
+  fitnessReady: boolean;
+  monthPace: number;
+};
+
+async function loadHome(): Promise<HomeData> {
   const month = firstDayOfCurrentMonth();
   const today = localToday();
   // A disabled module or failed request just means fewer insights, never a broken home screen.
@@ -27,27 +44,46 @@ async function loadInsights(): Promise<Insight[]> {
   const spent = new Map(
     snapshot?.summary?.categories.map((entry) => [entry.category_id, entry.amount_minor]),
   );
-  return homeInsights({
-    today,
-    monthPacePercent: monthElapsedPercent(month, today),
-    budgets: (snapshot?.budgets ?? []).map((budget) => ({
-      name: names.get(budget.category_id) ?? 'Una categoría',
-      spentMinor: spent.get(budget.category_id) ?? '0',
-      limitMinor: budget.amount_minor,
-    })),
-    workouts: fitness.status === 'fulfilled' ? fitness.value.history : [],
-  });
+  const budgets = (snapshot?.budgets ?? []).map((budget) => ({
+    name: names.get(budget.category_id) ?? 'Una categoría',
+    spentMinor: spent.get(budget.category_id) ?? '0',
+    limitMinor: budget.amount_minor,
+  }));
+  const workouts = fitness.status === 'fulfilled' ? fitness.value.history : [];
+  const monthPace = monthElapsedPercent(month, today);
+  return {
+    insights: homeInsights({ today, monthPacePercent: monthPace, budgets, workouts }),
+    summary: homeSummary({
+      today,
+      balances: (snapshot?.accounts ?? [])
+        .filter((account) => !account.archived_at)
+        .map((account) => account.balance_minor),
+      budgets,
+      workouts,
+    }),
+    financeReady: Boolean(snapshot?.enabled),
+    fitnessReady: fitness.status === 'fulfilled',
+    monthPace,
+  };
+}
+
+function lastWorkoutText(summary: HomeSummary): string {
+  if (summary.lastWorkoutDaysAgo === null) return 'Registra tu primera sesión';
+  if (summary.lastWorkoutDaysAgo === 0) return 'Entrenaste hoy';
+  if (summary.lastWorkoutDaysAgo === 1) return 'Último: ayer';
+  return `Último: hace ${summary.lastWorkoutDaysAgo} días`;
 }
 
 export default function HomePage() {
   const { session } = useAuth();
-  const [insights, setInsights] = useState<Insight[]>([]);
+  const [data, setData] = useState<HomeData | null>(null);
+  const insights = data?.insights ?? [];
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      loadInsights()
+      loadHome()
         .then((value) => {
-          if (active) setInsights(value);
+          if (active) setData(value);
         })
         .catch(() => undefined);
       return () => {
@@ -62,7 +98,7 @@ export default function HomePage() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <View>
-            <Text style={styles.overline}>LUNES · TU ESPACIO</Text>
+            <Text style={styles.overline}>{todayLabel()} · TU ESPACIO</Text>
             <Text style={styles.greeting}>
               Hola, {name} <Text style={styles.wave}>✦</Text>
             </Text>
@@ -71,39 +107,65 @@ export default function HomePage() {
             <Text style={styles.avatarText}>{name.slice(0, 1).toUpperCase()}</Text>
           </View>
         </View>
-        <View style={styles.hero}>
-          <View style={styles.heroCopy}>
-            <View style={styles.heroPill}>
-              <View style={styles.liveDot} />
-              <Text style={styles.heroPillText}>UN DÍA A LA VEZ</Text>
-            </View>
-            <Text style={styles.heroTitle}>Tu bienestar,{'\n'}en equilibrio.</Text>
-            <Text style={styles.heroSubtitle}>Pequeños pasos, una vida con intención.</Text>
-          </View>
-          <View style={styles.heroArt}>
-            <View style={styles.artCircle}>
-              <MaterialCommunityIcons name="leaf" size={34} color="#C8E6D0" />
-            </View>
-            <Text style={styles.artSpark}>✦</Text>
-          </View>
-        </View>
         {insights.length ? (
           <View style={styles.insights}>
             {insights.map((insight) => (
-              <View key={insight.text} style={styles.insight} accessibilityRole="text">
-                <MaterialCommunityIcons
-                  name={INSIGHT_ICONS[insight.tone]}
-                  size={18}
-                  color={insight.tone === 'alert' ? theme.colors.danger : theme.colors.primary}
-                />
+              <View
+                key={insight.text}
+                style={[styles.insight, insight.tone === 'alert' && styles.insightAlert]}
+                accessibilityRole="text"
+              >
+                <View style={styles.insightGlyph}>
+                  <MaterialCommunityIcons
+                    name={INSIGHT_ICONS[insight.tone]}
+                    size={17}
+                    color={insight.tone === 'alert' ? theme.colors.accentInk : theme.colors.primary}
+                  />
+                </View>
                 <Text style={styles.insightText}>{insight.text}</Text>
               </View>
             ))}
           </View>
         ) : null}
+        <View style={styles.hero}>
+          <View style={styles.heroPill}>
+            <View style={styles.liveDot} />
+            <Text style={styles.heroPillText}>TU DÍA, UN PASO A LA VEZ</Text>
+          </View>
+          <Text style={styles.heroLabel}>SALDO EN TUS CUENTAS</Text>
+          <Text style={styles.heroValue}>
+            {data?.financeReady ? formatPENMinor(data.summary.balanceMinor) : '—'}
+          </Text>
+          <View style={styles.heroDivider} />
+          <View style={styles.heroStats}>
+            <View style={styles.heroStat}>
+              <Text style={styles.heroStatValue}>
+                {data?.summary.budgetUsedPercent != null
+                  ? `${data.summary.budgetUsedPercent}%`
+                  : '—'}
+              </Text>
+              <Text style={styles.heroStatLabel}>
+                {data?.summary.budgetUsedPercent != null
+                  ? `del presupuesto · ${data.monthPace}% del mes`
+                  : 'Sin presupuesto este mes'}
+              </Text>
+            </View>
+            <View style={styles.heroSeparator} />
+            <View style={styles.heroStat}>
+              <Text style={styles.heroStatValue}>
+                {data?.fitnessReady ? data.summary.workoutsLast7Days : '—'}
+              </Text>
+              <Text style={styles.heroStatLabel}>
+                {data?.fitnessReady
+                  ? `entrenos en 7 días · ${lastWorkoutText(data.summary)}`
+                  : 'Entrenos de la semana'}
+              </Text>
+            </View>
+          </View>
+        </View>
         <View style={styles.sectionHeading}>
           <View>
-            <Text style={styles.sectionTitle}>Tu vida, en un solo lugar</Text>
+            <Text style={styles.sectionTitle}>Tus áreas</Text>
             <Text style={styles.sectionHint}>Cada área crece a tu ritmo.</Text>
           </View>
           <Text style={styles.sectionCount}>04 ÁREAS</Text>
@@ -187,13 +249,12 @@ const styles = StyleSheet.create({
   },
   avatarText: { color: theme.colors.primary, fontSize: 16, fontWeight: '800' },
   hero: {
-    minHeight: 184,
-    flexDirection: 'row',
-    overflow: 'hidden',
-    borderRadius: 25,
+    marginTop: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 17,
+    borderRadius: theme.radii.lg,
     backgroundColor: theme.colors.dark,
   },
-  heroCopy: { zIndex: 1, flex: 1, justifyContent: 'center', paddingLeft: 19 },
   heroPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -204,29 +265,34 @@ const styles = StyleSheet.create({
     borderRadius: 99,
     backgroundColor: 'rgba(255,255,255,.1)',
   },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#8AD7A5' },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.colors.mint },
   heroPillText: { color: '#B6DDC4', fontSize: 8, fontWeight: '800', letterSpacing: 0.9 },
-  heroTitle: {
-    marginTop: 13,
+  heroLabel: {
+    marginTop: 15,
+    color: '#9AC4A7',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 1.1,
+  },
+  heroValue: {
+    marginTop: 4,
     color: 'white',
-    fontSize: 25,
+    fontSize: 29,
     fontWeight: '800',
     letterSpacing: -0.8,
-    lineHeight: 29,
+    fontVariant: ['tabular-nums'],
   },
-  heroSubtitle: { maxWidth: 210, marginTop: 7, color: '#B9C9BF', fontSize: 11 },
-  heroArt: { width: 111, alignItems: 'center', justifyContent: 'center' },
-  artCircle: {
-    width: 94,
-    height: 94,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(180,218,190,.24)',
-    borderRadius: 47,
-    backgroundColor: 'rgba(127,190,147,.14)',
+  heroDivider: { height: 1, marginVertical: 14, backgroundColor: 'rgba(255,255,255,.1)' },
+  heroStats: { flexDirection: 'row', alignItems: 'stretch', gap: 14 },
+  heroStat: { flex: 1, gap: 3 },
+  heroSeparator: { width: 1, backgroundColor: 'rgba(255,255,255,.1)' },
+  heroStatValue: {
+    color: theme.colors.mint,
+    fontSize: 19,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
-  artSpark: { position: 'absolute', top: 32, right: 24, color: '#E3B963', fontSize: 17 },
+  heroStatLabel: { color: theme.colors.darkMuted, fontSize: 10, lineHeight: 14 },
   sectionHeading: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -238,16 +304,23 @@ const styles = StyleSheet.create({
   sectionHint: { marginTop: 3, color: theme.colors.muted, fontSize: 10 },
   sectionCount: { color: '#8B988F', fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
   modules: { gap: 9 },
-  insights: { gap: 7, marginTop: 14 },
+  insights: { gap: 7 },
   insight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
-    padding: 12,
+    gap: 10,
+    padding: 11,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: theme.colors.line,
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.primarySoft,
+  },
+  insightAlert: { backgroundColor: theme.colors.accentSoft },
+  insightGlyph: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 9,
+    backgroundColor: theme.colors.surface,
   },
   insightText: { flex: 1, color: theme.colors.ink, fontSize: 11, lineHeight: 16 },
   note: {

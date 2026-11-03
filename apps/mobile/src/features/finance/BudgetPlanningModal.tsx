@@ -29,7 +29,8 @@ import { amortizationRows } from './financeAnalysis';
 import { potentialSavingsMinor } from './financePlanning';
 import { FinanceAnalysisPanel } from './FinanceAnalysisPanel';
 
-type Tab = 'limits' | 'debts' | 'negotiable' | 'analysis';
+export type PlanningTab = 'limits' | 'debts' | 'negotiable' | 'analysis';
+type Tab = PlanningTab;
 type Props = {
   visible: boolean;
   onClose: () => void;
@@ -39,6 +40,8 @@ type Props = {
   transactions: FinanceTransaction[];
   monthStart: string;
   monthName: string;
+  /** Tab shown each time the modal opens. */
+  initialTab?: PlanningTab;
 };
 const frequencies = ['weekly', 'biweekly', 'monthly'] as const;
 const debtStates = ['pending', 'agreed', 'renegotiated'] as const;
@@ -144,6 +147,7 @@ export function BudgetPlanningModal({
   transactions,
   monthStart,
   monthName,
+  initialTab = 'limits',
 }: Props) {
   const [tab, setTab] = useState<Tab>('limits');
   const [busy, setBusy] = useState(false);
@@ -196,6 +200,9 @@ export function BudgetPlanningModal({
     setDebts(data.debts);
     setNegotiables(data.negotiableExpenses);
   };
+  useEffect(() => {
+    if (visible) setTab(initialTab);
+  }, [visible, initialTab]);
   useEffect(() => {
     if (visible)
       void refresh().catch(() => setError('No se pudieron cargar deudas y gastos negociables.'));

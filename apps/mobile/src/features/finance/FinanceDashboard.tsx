@@ -36,11 +36,56 @@ import {
   voidFinanceTransaction,
   type FinanceSnapshot,
 } from './api';
-import { BudgetPlanningModal } from './BudgetPlanningModal';
+import { BudgetPlanningModal, type PlanningTab } from './BudgetPlanningModal';
 import { FinanceAssistantModal } from './FinanceAssistantModal';
-import { monthElapsedPercent, unassignedMinor } from './financePlanning';
+import {
+  budgetStatus,
+  dailyAllowanceMinor,
+  monthElapsedPercent,
+  unassignedMinor,
+  type BudgetStatus,
+} from './financePlanning';
 
 type FormKind = FinanceTransactionKind;
+type View_ = 'summary' | 'budget' | 'movements';
+
+const VIEWS: { key: View_; label: string }[] = [
+  { key: 'summary', label: 'Resumen' },
+  { key: 'budget', label: 'Presupuesto' },
+  { key: 'movements', label: 'Movimientos' },
+];
+
+const STATUS_LABELS: Record<BudgetStatus, string> = {
+  ok: 'AL DÍA',
+  watch: 'VIGILAR',
+  over: 'EXCEDIDO',
+};
+
+const PLANNING_SHORTCUTS: {
+  tab: PlanningTab;
+  title: string;
+  hint: string;
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+}[] = [
+  {
+    tab: 'debts',
+    title: 'Deudas y préstamos',
+    hint: 'Lo que debes y te deben',
+    icon: 'credit-card-clock-outline',
+  },
+  {
+    tab: 'analysis',
+    title: 'Análisis y proyección',
+    hint: 'Tendencias y saldo estimado',
+    icon: 'chart-line',
+  },
+  {
+    tab: 'negotiable',
+    title: 'Gastos negociables',
+    hint: 'Pagos que puedes reducir',
+    icon: 'handshake-outline',
+  },
+];
 
 const KIND_LABELS: Record<FormKind, string> = {
   expense: 'Gasto',
@@ -67,6 +112,8 @@ export function FinanceDashboard() {
   const [transactionOpen, setTransactionOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
+  const [planningTab, setPlanningTab] = useState<PlanningTab>('limits');
+  const [view, setView] = useState<View_>('summary');
   const [assistantOpen, setAssistantOpen] = useState(false);
 
   const [kind, setKind] = useState<FormKind>('expense');
@@ -136,6 +183,12 @@ export function FinanceDashboard() {
     [summary],
   );
   const currentMonth = firstDayOfCurrentMonth();
+
+  const openPlanning = (tab: PlanningTab) => {
+    setNotice(null);
+    setPlanningTab(tab);
+    setBudgetOpen(true);
+  };
 
   const openTransaction = () => {
     setKind('expense');
@@ -324,8 +377,51 @@ export function FinanceDashboard() {
       summary?.income_minor ?? '0',
       (snapshot?.budgets ?? []).map((budget) => budget.amount_minor),
     );
+    const budgetRows = (snapshot?.budgets ?? []).map((budget) => ({
+      budget,
+      spent: BigInt(spentByCategory.get(budget.category_id) ?? '0'),
+      limit: BigInt(budget.amount_minor),
+    }));
+    const totalLimit = budgetRows.reduce((sum, row) => sum + row.limit, 0n);
+    const totalSpent = budgetRows.reduce((sum, row) => sum + row.spent, 0n);
+    const totalPercent = totalLimit > 0n ? Number((totalSpent * 100n) / totalLimit) : 0;
+    const totalStatus = budgetStatus(totalPercent, pace);
+    const perDay = dailyAllowanceMinor(totalLimit - totalSpent, monthStart, localToday());
     return (
       <View style={styles.section}>
+        {totalLimit > 0n ? (
+          <View style={styles.budgetTotalCard}>
+            <View style={styles.budgetTextRow}>
+              <Text style={styles.cardOverline}>GASTADO DEL TOTAL</Text>
+              <StatusPill status={totalStatus} />
+            </View>
+            <Text style={styles.budgetTotalValue}>
+              {formatPENMinor(totalSpent)}{' '}
+              <Text style={styles.budgetMuted}>de {formatPENMinor(totalLimit)}</Text>
+            </Text>
+            <View style={[styles.progressTrack, styles.progressTrackLarge]}>
+              <View
+                style={[
+                  styles.progressFill,
+                  styles.progressTrackLarge,
+                  totalStatus === 'watch' && styles.progressWatch,
+                  totalStatus === 'over' && styles.progressOver,
+                  { width: `${Math.max(0, Math.min(100, totalPercent))}%` },
+                ]}
+              />
+              {pace > 0 && pace < 100 ? (
+                <View style={[styles.paceMarker, { left: `${pace}%` }]} />
+              ) : null}
+            </View>
+            <Text style={styles.budgetFootnote}>
+              {perDay === null
+                ? `${pace}% del mes transcurrido`
+                : perDay > 0n
+                  ? `Puedes gastar ${formatPENMinor(perDay)} al día hasta fin de mes.`
+                  : 'Ya usaste todo el presupuesto del mes.'}
+            </Text>
+          </View>
+        ) : null}
         <View style={styles.sectionHeader}>
           <View>
             <Text style={styles.sectionTitle}>Presupuestos</Text>
@@ -343,10 +439,7 @@ export function FinanceDashboard() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              onPress={() => {
-                setNotice(null);
-                setBudgetOpen(true);
-              }}
+              onPress={() => openPlanning('limits')}
               style={styles.smallAction}
             >
               <MaterialCommunityIcons name="plus" size={16} color={theme.colors.primary} />
@@ -370,10 +463,14 @@ export function FinanceDashboard() {
               const limit = BigInt(budget.amount_minor);
               const percent = Number((spent * 100n) / limit);
               const width = `${Math.max(0, Math.min(100, percent))}%` as `${number}%`;
+              const status = budgetStatus(percent, pace);
               return (
                 <View key={budget.id} style={styles.budgetItem}>
                   <View style={styles.budgetTextRow}>
-                    <Text style={styles.budgetName}>{category.name}</Text>
+                    <View style={styles.budgetNameRow}>
+                      <Text style={styles.budgetName}>{category.name}</Text>
+                      {status !== 'ok' ? <StatusPill status={status} /> : null}
+                    </View>
                     <Text style={styles.budgetNumbers}>
                       {formatPENMinor(spent)}{' '}
                       <Text style={styles.budgetMuted}>/ {formatPENMinor(limit)}</Text>
@@ -381,17 +478,19 @@ export function FinanceDashboard() {
                   </View>
                   <View style={styles.progressTrack}>
                     <View
-                      style={[styles.progressFill, percent > 100 && styles.progressOver, { width }]}
+                      style={[
+                        styles.progressFill,
+                        status === 'watch' && styles.progressWatch,
+                        status === 'over' && styles.progressOver,
+                        { width },
+                      ]}
                     />
                     {pace > 0 && pace < 100 ? (
                       <View style={[styles.paceMarker, { left: `${pace}%` }]} />
                     ) : null}
                   </View>
                   <Text
-                    style={[
-                      styles.budgetFootnote,
-                      percent < 100 && percent > pace + 10 && styles.budgetWarning,
-                    ]}
+                    style={[styles.budgetFootnote, status === 'watch' && styles.budgetWatchText]}
                   >
                     {percent >= 100
                       ? 'Has alcanzado este límite'
@@ -406,7 +505,7 @@ export function FinanceDashboard() {
         ) : (
           <View style={styles.budgetEmpty}>
             <Text style={styles.emptyCopy}>Aún no hay límites para este mes.</Text>
-            <Pressable onPress={() => setBudgetOpen(true)} accessibilityRole="button">
+            <Pressable onPress={() => openPlanning('limits')} accessibilityRole="button">
               <Text style={styles.inlineLink}>Crear un presupuesto</Text>
             </Pressable>
           </View>
@@ -565,12 +664,28 @@ export function FinanceDashboard() {
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Añadir movimiento"
-            onPress={openTransaction}
-            style={styles.addButton}
+            accessibilityLabel="Abrir asistente financiero"
+            onPress={() => setAssistantOpen(true)}
+            style={styles.assistantButton}
           >
-            <MaterialCommunityIcons name="plus" size={22} color="white" />
+            <MaterialCommunityIcons name="star-four-points" size={17} color={theme.colors.mint} />
           </Pressable>
+        </View>
+
+        <View style={styles.viewTabs} accessibilityRole="tablist">
+          {VIEWS.map((item) => (
+            <Pressable
+              key={item.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: view === item.key }}
+              onPress={() => setView(item.key)}
+              style={[styles.viewTab, view === item.key && styles.viewTabActive]}
+            >
+              <Text style={[styles.viewTabText, view === item.key && styles.viewTabTextActive]}>
+                {item.label}
+              </Text>
+            </Pressable>
+          ))}
         </View>
 
         <View style={styles.monthSelector}>
@@ -594,113 +709,167 @@ export function FinanceDashboard() {
           </Pressable>
         </View>
 
-        <View style={styles.balanceCard}>
-          <View style={styles.balanceTop}>
-            <Text style={styles.balanceLabel}>SALDO EN TUS CUENTAS</Text>
-            <MaterialCommunityIcons name="eye-outline" size={17} color="#B9CEC0" />
-          </View>
-          <Text style={styles.balanceValue}>{formatPENMinor(currentBalance)}</Text>
-          <Text style={styles.balanceCaption}>
-            Saldo inicial + ingresos − gastos y transferencias
-          </Text>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryRow}>
-            <SummaryAmount label="Ingresos del mes" value={summary?.income_minor ?? '0'} positive />
-            <View style={styles.summarySeparator} />
-            <SummaryAmount label="Gastos del mes" value={summary?.expense_minor ?? '0'} />
-          </View>
-        </View>
-
-        <View style={styles.quickActions}>
-          <QuickAction
-            icon="arrow-down-left"
-            label="Ingreso"
-            onPress={() => {
-              openTransaction();
-              setKind('income');
-            }}
-          />
-          <QuickAction icon="arrow-up-right" label="Gasto" onPress={openTransaction} />
-          <QuickAction
-            icon="swap-horizontal"
-            label="Transferir"
-            onPress={() => {
-              openTransaction();
-              setKind('transfer');
-            }}
-          />
-        </View>
-
-        {renderAccounts()}
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <View>
-              <Text style={styles.sectionTitle}>Por categoría</Text>
-              <Text style={styles.sectionHint}>Gastos e ingresos de {monthLabel(monthStart)}</Text>
+        {view === 'summary' ? (
+          <>
+            <View style={styles.balanceCard}>
+              <View style={styles.balanceTop}>
+                <Text style={styles.balanceLabel}>SALDO EN TUS CUENTAS</Text>
+                <MaterialCommunityIcons name="eye-outline" size={17} color="#B9CEC0" />
+              </View>
+              <Text style={styles.balanceValue}>{formatPENMinor(currentBalance)}</Text>
+              <Text style={styles.balanceCaption}>
+                Saldo inicial + ingresos − gastos y transferencias
+              </Text>
+              <View style={styles.summaryDivider} />
+              <View style={styles.summaryRow}>
+                <SummaryAmount
+                  label="Ingresos del mes"
+                  value={summary?.income_minor ?? '0'}
+                  positive
+                />
+                <View style={styles.summarySeparator} />
+                <SummaryAmount label="Gastos del mes" value={summary?.expense_minor ?? '0'} />
+              </View>
             </View>
-          </View>
-          {summary?.categories.length ? (
-            <View style={styles.breakdownCard}>
-              {summary.categories.map((entry, index) => {
-                const amount = BigInt(entry.amount_minor);
-                const total = BigInt(
-                  entry.kind === 'expense' ? summary.expense_minor : summary.income_minor,
-                );
-                const ratio = total > 0n ? Number((amount * 100n) / total) : 0;
-                const width = `${Math.min(100, ratio)}%` as `${number}%`;
-                return (
-                  <View
-                    key={entry.category_id}
-                    style={[styles.breakdownItem, index > 0 && styles.breakdownBorder]}
+
+            <View style={styles.quickActions}>
+              <QuickAction
+                icon="arrow-down-left"
+                label="Ingreso"
+                onPress={() => {
+                  openTransaction();
+                  setKind('income');
+                }}
+              />
+              <QuickAction icon="arrow-up-right" label="Gasto" onPress={openTransaction} />
+              <QuickAction
+                icon="swap-horizontal"
+                label="Transferir"
+                onPress={() => {
+                  openTransaction();
+                  setKind('transfer');
+                }}
+              />
+            </View>
+
+            {renderAccounts()}
+
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <View>
+                  <Text style={styles.sectionTitle}>Por categoría</Text>
+                  <Text style={styles.sectionHint}>
+                    Gastos e ingresos de {monthLabel(monthStart)}
+                  </Text>
+                </View>
+              </View>
+              {summary?.categories.length ? (
+                <View style={styles.breakdownCard}>
+                  {summary.categories.map((entry, index) => {
+                    const amount = BigInt(entry.amount_minor);
+                    const total = BigInt(
+                      entry.kind === 'expense' ? summary.expense_minor : summary.income_minor,
+                    );
+                    const ratio = total > 0n ? Number((amount * 100n) / total) : 0;
+                    const width = `${Math.min(100, ratio)}%` as `${number}%`;
+                    return (
+                      <View
+                        key={entry.category_id}
+                        style={[styles.breakdownItem, index > 0 && styles.breakdownBorder]}
+                      >
+                        <View
+                          style={[
+                            styles.breakdownGlyph,
+                            {
+                              backgroundColor:
+                                categoryById.get(entry.category_id)?.color ??
+                                theme.colors.primarySoft,
+                            },
+                          ]}
+                        >
+                          <MaterialCommunityIcons
+                            name={categoryIcon(entry.icon)}
+                            size={17}
+                            color={theme.colors.primary}
+                          />
+                        </View>
+                        <View style={styles.breakdownCopy}>
+                          <View style={styles.budgetTextRow}>
+                            <Text style={styles.breakdownName}>{entry.name}</Text>
+                            <Text style={styles.breakdownAmount}>
+                              {formatPENMinor(entry.amount_minor)}
+                            </Text>
+                          </View>
+                          <View style={styles.progressTrack}>
+                            <View
+                              style={[
+                                styles.progressFill,
+                                entry.kind === 'income' && styles.incomeFill,
+                                { width },
+                              ]}
+                            />
+                          </View>
+                          <Text style={styles.transactionMeta}>
+                            {entry.kind === 'income' ? 'Ingreso' : 'Gasto'} ·{' '}
+                            {entry.transaction_count}{' '}
+                            {entry.transaction_count === 1 ? 'movimiento' : 'movimientos'}
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : (
+                <Text style={styles.emptyInline}>
+                  El resumen aparecerá al registrar movimientos.
+                </Text>
+              )}
+            </View>
+          </>
+        ) : null}
+
+        {view === 'budget' ? (
+          <>
+            {renderBudgets()}
+            <View style={[styles.section, styles.lastSection]}>
+              <View style={styles.sectionHeader}>
+                <View>
+                  <Text style={styles.sectionTitle}>Planifica</Text>
+                  <Text style={styles.sectionHint}>Deudas, proyección y pagos a negociar</Text>
+                </View>
+              </View>
+              <View style={styles.shortcutList}>
+                {PLANNING_SHORTCUTS.map((item) => (
+                  <Pressable
+                    key={item.tab}
+                    accessibilityRole="button"
+                    onPress={() => openPlanning(item.tab)}
+                    style={styles.shortcut}
                   >
-                    <View
-                      style={[
-                        styles.breakdownGlyph,
-                        {
-                          backgroundColor:
-                            categoryById.get(entry.category_id)?.color ?? theme.colors.primarySoft,
-                        },
-                      ]}
-                    >
+                    <View style={styles.shortcutGlyph}>
                       <MaterialCommunityIcons
-                        name={categoryIcon(entry.icon)}
-                        size={17}
+                        name={item.icon}
+                        size={19}
                         color={theme.colors.primary}
                       />
                     </View>
-                    <View style={styles.breakdownCopy}>
-                      <View style={styles.budgetTextRow}>
-                        <Text style={styles.breakdownName}>{entry.name}</Text>
-                        <Text style={styles.breakdownAmount}>
-                          {formatPENMinor(entry.amount_minor)}
-                        </Text>
-                      </View>
-                      <View style={styles.progressTrack}>
-                        <View
-                          style={[
-                            styles.progressFill,
-                            entry.kind === 'income' && styles.incomeFill,
-                            { width },
-                          ]}
-                        />
-                      </View>
-                      <Text style={styles.transactionMeta}>
-                        {entry.kind === 'income' ? 'Ingreso' : 'Gasto'} · {entry.transaction_count}{' '}
-                        {entry.transaction_count === 1 ? 'movimiento' : 'movimientos'}
-                      </Text>
+                    <View style={styles.transactionCopy}>
+                      <Text style={styles.transactionTitle}>{item.title}</Text>
+                      <Text style={styles.transactionMeta}>{item.hint}</Text>
                     </View>
-                  </View>
-                );
-              })}
+                    <MaterialCommunityIcons
+                      name="chevron-right"
+                      size={21}
+                      color={theme.colors.primary}
+                    />
+                  </Pressable>
+                ))}
+              </View>
             </View>
-          ) : (
-            <Text style={styles.emptyInline}>El resumen aparecerá al registrar movimientos.</Text>
-          )}
-        </View>
+          </>
+        ) : null}
 
-        {renderBudgets()}
-        {renderTransactions()}
+        {view === 'movements' ? renderTransactions() : null}
 
         {notice ? (
           <Text accessibilityLiveRegion="polite" style={styles.notice}>
@@ -716,6 +885,15 @@ export function FinanceDashboard() {
           Tus movimientos son privados y no se conectan a tu banco.
         </Text>
       </ScrollView>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Añadir movimiento"
+        onPress={openTransaction}
+        style={styles.fab}
+      >
+        <MaterialCommunityIcons name="plus" size={24} color="white" />
+      </Pressable>
 
       <TransactionModal
         visible={transactionOpen}
@@ -772,6 +950,7 @@ export function FinanceDashboard() {
         transactions={snapshot?.transactions ?? []}
         monthStart={monthStart}
         monthName={monthLabel(monthStart)}
+        initialTab={planningTab}
       />
 
       <FinanceAssistantModal
@@ -780,6 +959,28 @@ export function FinanceDashboard() {
         onSaved={() => refresh()}
       />
     </SafeAreaView>
+  );
+}
+
+function StatusPill({ status }: { status: BudgetStatus }) {
+  return (
+    <View
+      style={[
+        styles.pill,
+        status === 'watch' && styles.pillWatch,
+        status === 'over' && styles.pillOver,
+      ]}
+    >
+      <Text
+        style={[
+          styles.pillText,
+          status === 'watch' && styles.pillTextWatch,
+          status === 'over' && styles.pillTextOver,
+        ]}
+      >
+        {STATUS_LABELS[status]}
+      </Text>
+    </View>
   );
 }
 
@@ -1180,7 +1381,7 @@ function accountTypeLabel(type: FinanceAccountType): string {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.colors.canvas },
-  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 34 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 100 },
   topLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   eyebrow: { color: theme.colors.primary, fontSize: 9, fontWeight: '800', letterSpacing: 1.3 },
   title: {
@@ -1190,13 +1391,96 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: -0.8,
   },
-  addButton: {
+  assistantButton: {
     width: 44,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 15,
+    borderRadius: 22,
+    backgroundColor: theme.colors.dark,
+  },
+  viewTabs: {
+    flexDirection: 'row',
+    gap: 3,
+    marginTop: 15,
+    padding: 3,
+    borderRadius: 13,
+    backgroundColor: '#E9EEE9',
+  },
+  viewTab: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10 },
+  viewTabActive: {
+    backgroundColor: theme.colors.surface,
+    shadowColor: '#000',
+    shadowOpacity: 0.06,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
+  },
+  viewTabText: { color: theme.colors.muted, fontSize: 11, fontWeight: '700' },
+  viewTabTextActive: { color: theme.colors.ink },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+    width: 54,
+    height: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
     backgroundColor: theme.colors.primary,
+    shadowColor: theme.colors.primary,
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
+  },
+  pill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.primarySoft,
+  },
+  pillWatch: { backgroundColor: theme.colors.accentSoft },
+  pillOver: { backgroundColor: theme.colors.dangerSoft },
+  pillText: { color: theme.colors.primary, fontSize: 8, fontWeight: '800', letterSpacing: 0.6 },
+  pillTextWatch: { color: theme.colors.accentInk },
+  pillTextOver: { color: theme.colors.danger },
+  budgetTotalCard: {
+    gap: 6,
+    marginBottom: 16,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.surface,
+  },
+  cardOverline: { color: theme.colors.hint, fontSize: 9, fontWeight: '800', letterSpacing: 1.1 },
+  budgetTotalValue: {
+    color: theme.colors.ink,
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.6,
+    fontVariant: ['tabular-nums'],
+  },
+  progressTrackLarge: { height: 9, borderRadius: 5 },
+  progressWatch: { backgroundColor: theme.colors.accent },
+  budgetNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  shortcutList: {
+    paddingHorizontal: 13,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+    borderRadius: 18,
+    backgroundColor: theme.colors.surface,
+  },
+  shortcut: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 12 },
+  shortcutGlyph: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: theme.colors.primarySoft,
   },
   monthSelector: {
     flexDirection: 'row',
@@ -1351,6 +1635,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.ink,
   },
   budgetWarning: { color: theme.colors.danger },
+  budgetWatchText: { color: theme.colors.accentInk },
   transactionMeta: { marginTop: 5, color: theme.colors.muted, fontSize: 9 },
   budgetList: {
     paddingHorizontal: 13,
