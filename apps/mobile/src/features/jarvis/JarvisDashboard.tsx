@@ -23,6 +23,8 @@ import {
   shiftDay,
   timeLabel,
 } from './jarvisPlanner';
+import { syncNotifications } from './notifications';
+import { RemindersCard } from './RemindersCard';
 
 type Mode = 'event' | 'task' | 'habit';
 const MODES: { key: Mode; label: string }[] = [
@@ -64,6 +66,7 @@ export function JarvisDashboard() {
     try {
       setNotice(await action());
       refresh();
+      void syncNotifications().catch(() => undefined);
     } catch {
       setError('No se pudo guardar. Inténtelo de nuevo.');
     } finally {
@@ -216,6 +219,8 @@ export function JarvisDashboard() {
           </Pressable>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
         </View>
+
+        <RemindersCard />
 
         <Section title="Agenda de hoy" icon="calendar-clock-outline">
           {briefing?.events.length ? (

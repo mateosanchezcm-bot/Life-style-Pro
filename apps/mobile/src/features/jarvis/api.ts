@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import type { JarvisBriefing, JarvisTaskPriority } from '@lsp/api-contracts';
 import { supabase } from '@/lib/supabase';
+import type { PlanEvent, PlanTask, ReminderPrefs } from './reminderPlan';
 
 function fail(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
@@ -68,4 +69,68 @@ export async function createHabit(name: string, targetPerWeek: number): Promise<
 
 export async function toggleHabit(id: string, done: boolean): Promise<void> {
   fail((await supabase.rpc('jarvis_log_habit', { p_habit_id: id, p_done: done })).error);
+}
+
+export type { ReminderPrefs } from './reminderPlan';
+
+/** Local session read; avoids a network round trip and the auth lock. */
+async function currentUserId(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) throw new Error('Sin sesión');
+  return id;
+}
+
+export async function loadReminderPrefs(): Promise<ReminderPrefs> {
+  const userId = await currentUserId();
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('briefing_enabled,briefing_time,event_reminder_minutes')
+    .eq('id', userId)
+    .single();
+  fail(error);
+  return {
+    briefingEnabled: data!.briefing_enabled as boolean,
+    briefingTime: String(data!.briefing_time).slice(0, 5),
+    eventReminderMinutes: Number(data!.event_reminder_minutes),
+  };
+}
+
+export async function saveReminderPrefs(prefs: ReminderPrefs): Promise<void> {
+  const userId = await currentUserId();
+  const { error } = await supabase
+    .from('profiles')
+    .update({
+      briefing_enabled: prefs.briefingEnabled,
+      briefing_time: prefs.briefingTime,
+      event_reminder_minutes: prefs.eventReminderMinutes,
+    })
+    .eq('id', userId);
+  fail(error);
+}
+
+/** Events and pending tasks of the next 8 days (and overdue tasks), for local reminders. */
+export async function loadUpcoming(): Promise<{ events: PlanEvent[]; tasks: PlanTask[] }> {
+  const now = new Date();
+  const until = new Date(now.getTime() + 8 * 86_400_000).toISOString();
+  const [events, tasks] = await Promise.all([
+    supabase
+      .from('calendar_events')
+      .select('id,title,starts_at,location')
+      .eq('status', 'confirmed')
+      .gte('starts_at', now.toISOString())
+      .lt('starts_at', until)
+      .order('starts_at')
+      .limit(50),
+    supabase
+      .from('jarvis_tasks')
+      .select('id,title,due_at')
+      .eq('status', 'pending')
+      .lt('due_at', until)
+      .order('due_at')
+      .limit(50),
+  ]);
+  fail(events.error);
+  fail(tasks.error);
+  return { events: (events.data ?? []) as PlanEvent[], tasks: (tasks.data ?? []) as PlanTask[] };
 }
