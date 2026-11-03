@@ -276,3 +276,41 @@ export type NutritionEntry = {
   source: 'label' | 'estimated' | 'measured';
   notes: string;
 };
+
+// JARVIS ---------------------------------------------------------------------
+
+export type JarvisTaskPriority = 'low' | 'normal' | 'high';
+
+export type JarvisBriefingEvent = {
+  id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  all_day: boolean;
+  location: string;
+};
+
+export type JarvisBriefingTask = {
+  id: string;
+  title: string;
+  priority: JarvisTaskPriority;
+  due_at: string | null;
+  overdue: boolean;
+};
+
+export type JarvisBriefingHabit = {
+  id: string;
+  name: string;
+  target_per_week: number;
+  done_today: boolean;
+  done_this_week: number;
+};
+
+/** Shape returned by the `jarvis_briefing(p_day)` RPC. */
+export type JarvisBriefing = {
+  day: string;
+  timezone: string;
+  events: JarvisBriefingEvent[];
+  tasks: JarvisBriefingTask[];
+  habits: JarvisBriefingHabit[];
+};

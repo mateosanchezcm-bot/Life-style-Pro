@@ -58,13 +58,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="habits"
         options={{
-          title: 'Hábitos',
+          title: 'JARVIS',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons
-              name="checkbox-marked-circle-outline"
-              color={color}
-              size={size}
-            />
+            <MaterialCommunityIcons name="star-four-points-outline" color={color} size={size} />
           ),
         }}
       />

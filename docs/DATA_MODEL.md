@@ -67,3 +67,13 @@ El asistente financiero (Edge Function `finance-assistant`, ver `docs/AI_COACH.m
 - Cada tabla exige `owner_id = auth.uid()` y su feature flag habilitado en RLS. Los roles de plataforma, incluido owner/admin, no permiten leer registros de salud.
 - La biblioteca de ejercicios se consulta como contenido público directamente desde RepDB; no se copia su dataset en tablas del producto. La app limita las imágenes al host y rutas oficiales y conserva la atribución indicada en `docs/EXERCISE_CATALOG.md`.
 - En la primera entrega Free habilita seguimiento básico de fitness y nutrición. El diario no prescribe objetivos médicos ni una ingesta de agua clínica.
+
+## JARVIS — Entrega 1
+
+- El módulo `habits` del catálogo se muestra como **JARVIS** y se habilita en Free. Flags: `habits.daily_tracking` (hábitos) y `jarvis.planner` (agenda y tareas).
+- `profiles.timezone`: zona IANA del usuario (por defecto `America/Lima`), validada contra `pg_timezone_names`. Resuelve «hoy» y las fechas relativas.
+- `calendar_events`: citas con `starts_at`/`ends_at` (`timestamptz`), zona horaria de origen, lugar, participantes, estado (`confirmed`/`cancelled`) y procedencia (`app`, `assistant`, `voice`). Máximo 31 días de duración.
+- `jarvis_tasks`: tareas con prioridad, vencimiento opcional y estado; `completed_at` existe si y solo si la tarea está hecha.
+- `habits` (meta semanal 1–7, nombre activo único sin distinguir mayúsculas) y `habit_logs` (una fila por hábito y día local, FK compuesta con el dueño).
+- Los clientes solo leen estas tablas (RLS por `owner_id` + flag). Toda escritura pasa por RPC que derivan el dueño de `auth.uid()`: `jarvis_create_event` y `jarvis_create_task` (clave de idempotencia; misma clave con otro contenido = error), `jarvis_update_event`, `jarvis_cancel_event`, `jarvis_set_task_status`, `jarvis_create_habit` (reintento devuelve el mismo hábito), `jarvis_archive_habit`, `jarvis_log_habit` (marcar/desmarcar idempotente, solo hoy o los últimos 60 días).
+- `jarvis_event_conflicts(desde, hasta)` lista citas solapadas; `jarvis_briefing(día)` devuelve en JSON las citas, hasta 10 tareas abiertas (prioridad y vencidas) y los hábitos del día. Son la base del asistente y de OpenJarvis; nada se estima.
