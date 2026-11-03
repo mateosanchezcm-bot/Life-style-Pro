@@ -36,3 +36,19 @@ describe('shared product primitives', () => {
     expect(formatPENMinor('0')).toContain('0.00');
   });
 });
+
+describe('formatPENMinor without bigint Intl support', () => {
+  it('does not pass bigint to Intl (Hermes)', () => {
+    const original = Intl.NumberFormat.prototype.formatToParts;
+    Intl.NumberFormat.prototype.formatToParts = function (value?: number | bigint) {
+      if (typeof value === 'bigint') throw new TypeError('Cannot convert BigInt to number');
+      return original.call(this, value);
+    };
+    try {
+      expect(formatPENMinor(123456789n)).toContain('1,234,567.89');
+      expect(formatPENMinor(-500n)).toContain('5.00');
+    } finally {
+      Intl.NumberFormat.prototype.formatToParts = original;
+    }
+  });
+});

@@ -35,22 +35,25 @@ export function formatPENMinor(amountMinor: bigint | string): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   });
-  const integerFormatter = new Intl.NumberFormat(APP_LOCALE, {
-    maximumFractionDigits: 0,
-  });
   const decimal =
     new Intl.NumberFormat(APP_LOCALE, { minimumFractionDigits: 2 })
       .formatToParts(1.1)
       .find((part) => part.type === 'decimal')?.value ?? '.';
-  const parts = currencyFormatter.formatToParts(isNegative ? -1n : 1n);
-  const integerParts = integerFormatter.formatToParts(whole);
+  // Hermes (React Native) cannot pass bigint to Intl, so only plain numbers go to Intl and the
+  // integer digits are grouped by hand to stay exact for any amount.
+  const group =
+    new Intl.NumberFormat(APP_LOCALE, { useGrouping: true })
+      .formatToParts(1000000)
+      .find((part) => part.type === 'group')?.value ?? ',';
+  const parts = currencyFormatter.formatToParts(isNegative ? -1 : 1);
+  const groupedWhole = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, group);
   let renderedInteger = false;
   const output: string[] = [];
 
   for (const part of parts) {
     if (part.type === 'integer' || part.type === 'group') {
       if (!renderedInteger) {
-        output.push(...integerParts.map((integerPart) => integerPart.value));
+        output.push(groupedWhole);
         output.push(decimal, fraction);
         renderedInteger = true;
       }
