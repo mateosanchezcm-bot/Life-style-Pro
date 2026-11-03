@@ -481,7 +481,7 @@ begin
     'tasks', case when planner then coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', t.id, 'title', t.title, 'priority', t.priority, 'due_at', t.due_at,
-        'overdue', t.due_at is not null and t.due_at < day_start) order by t.rank, t.due_at nulls last)
+        'overdue', t.due_at is not null and t.due_at < now()) order by t.rank, t.due_at nulls last)
       from (
         select t.*, case t.priority when 'high' then 0 when 'normal' then 1 else 2 end as rank
         from public.jarvis_tasks t

@@ -1,11 +1,11 @@
 # Matriz de funciones
 
-| Módulo    | Catálogo |                                                                      Estado inicial |            Acceso Free |           Acceso Pro | Interfaz     |
-| --------- | -------- | ----------------------------------------------------------------------------------: | ---------------------: | -------------------: | ------------ |
-| Finanzas  | Sí       |                       Límites mensuales, acuerdos de deuda y gastos negociables PEN | Habilitado por defecto | Preparado, sin cobro | Implementado |
-| Fitness   | Sí       | Sesiones, rutinas casa/gimnasio (manuales e IA), calendario, estadísticas y medidas | Habilitado por defecto |            Preparado | Implementado |
-| Nutrición | Sí       |                                             Comidas, snapshots nutricionales y agua | Habilitado por defecto |            Preparado | Implementado |
-| Hábitos   | Sí       |                                                                        Próximamente |                     No |            Preparado | Próximamente |
+| Módulo          | Catálogo |                                                                      Estado inicial |            Acceso Free |           Acceso Pro | Interfaz                         |
+| --------------- | -------- | ----------------------------------------------------------------------------------: | ---------------------: | -------------------: | -------------------------------- |
+| Finanzas        | Sí       |                       Límites mensuales, acuerdos de deuda y gastos negociables PEN | Habilitado por defecto | Preparado, sin cobro | Implementado                     |
+| Fitness         | Sí       | Sesiones, rutinas casa/gimnasio (manuales e IA), calendario, estadísticas y medidas | Habilitado por defecto |            Preparado | Implementado                     |
+| Nutrición       | Sí       |                                             Comidas, snapshots nutricionales y agua | Habilitado por defecto |            Preparado | Implementado                     |
+| JARVIS (habits) | Sí       |                                           Agenda, tareas, hábitos y resumen del día | Habilitado por defecto |            Preparado | Implementado (sin voz ni IA aún) |
 
 ## Foundation
 
