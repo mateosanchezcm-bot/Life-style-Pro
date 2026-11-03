@@ -186,8 +186,79 @@ export type BodyMeasurement = {
   measured_on: string;
   weight_kg: string | null;
   waist_cm: string | null;
+  body_fat_pct: string | null;
+  muscle_mass_kg: string | null;
+  height_cm: string | null;
+  /** Derived in PostgreSQL from weight_kg and height_cm; read-only. */
+  bmi: string | null;
   source: 'self_reported' | 'device';
   notes: string;
+};
+export type BodyMetric = {
+  id: string;
+  measured_on: string;
+  visceral_fat_level: string | null;
+  bmr_kcal: number | null;
+  body_water_pct: string | null;
+  bone_mass_kg: string | null;
+  metabolic_age: number | null;
+  resting_heart_rate_bpm: number | null;
+  source: 'self_reported' | 'device' | 'estimated';
+  notes: string;
+  created_at: string;
+};
+/** One performed set of a workout_logs session. */
+export type ExerciseLog = {
+  id: string;
+  workout_log_id: string;
+  exercise_order: number;
+  exercise_name: string;
+  exercise_id: string | null;
+  set_number: number;
+  reps: number;
+  weight_kg: string | null;
+  rpe: string | null;
+  is_warmup: boolean;
+  notes: string;
+  created_at: string;
+};
+export type BodyPhotoPose = 'front' | 'side' | 'back' | 'other';
+/** Metadata for a file in the private `body-photos` bucket at `<owner_id>/<file>`. */
+export type BodyPhoto = {
+  id: string;
+  taken_on: string;
+  pose: BodyPhotoPose;
+  storage_path: string;
+  body_measurement_id: string | null;
+  notes: string;
+  created_at: string;
+};
+export const BODY_PHOTOS_BUCKET = 'body-photos';
+export type FitnessGoalType =
+  | 'weight'
+  | 'body_fat'
+  | 'muscle_mass'
+  | 'waist'
+  | 'strength'
+  | 'workout_frequency'
+  | 'calories'
+  | 'custom';
+export type FitnessGoalUnit = 'kg' | 'pct' | 'cm' | 'sessions_per_week' | 'kcal' | 'reps' | 'other';
+export type FitnessGoal = {
+  id: string;
+  goal_type: FitnessGoalType;
+  title: string;
+  unit: FitnessGoalUnit;
+  start_value: string | null;
+  target_value: string;
+  exercise_name: string | null;
+  starts_on: string;
+  target_date: string;
+  status: 'active' | 'achieved' | 'abandoned';
+  achieved_on: string | null;
+  notes: string;
+  created_at: string;
+  updated_at: string;
 };
 export type NutritionEntry = {
   id: string;
