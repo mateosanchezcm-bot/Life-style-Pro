@@ -77,3 +77,9 @@ El asistente financiero (Edge Function `finance-assistant`, ver `docs/AI_COACH.m
 - `habits` (meta semanal 1–7, nombre activo único sin distinguir mayúsculas) y `habit_logs` (una fila por hábito y día local, FK compuesta con el dueño).
 - Los clientes solo leen estas tablas (RLS por `owner_id` + flag). Toda escritura pasa por RPC que derivan el dueño de `auth.uid()`: `jarvis_create_event` y `jarvis_create_task` (clave de idempotencia; misma clave con otro contenido = error), `jarvis_update_event`, `jarvis_cancel_event`, `jarvis_set_task_status`, `jarvis_create_habit` (reintento devuelve el mismo hábito), `jarvis_archive_habit`, `jarvis_log_habit` (marcar/desmarcar idempotente, solo hoy o los últimos 60 días).
 - `jarvis_event_conflicts(desde, hasta)` lista citas solapadas; `jarvis_briefing(día)` devuelve en JSON las citas, hasta 10 tareas abiertas (prioridad y vencidas) y los hábitos del día. Son la base del asistente y de OpenJarvis; nada se estima.
+
+## JARVIS — Entrega 2 (avisos)
+
+- `profiles.briefing_enabled`, `briefing_time` (hora local, por defecto 06:30) y `event_reminder_minutes` (0–1440, por defecto 15; 0 desactiva). Se sincronizan entre dispositivos por el perfil.
+- Los avisos son **notificaciones locales** (`expo-notifications`): cada dispositivo reconstruye su plan desde las citas y tareas de los próximos 8 días con `reminderPlan.ts` (determinista y probado): un resumen matutino por día durante 7 días con conteos reales, un aviso antes de cada cita y uno al vencer cada tarea, máximo 60 (límite de iOS: 64). Funcionan con la app cerrada en Android e iOS. Un cambio hecho en otro dispositivo se refleja al abrir la app en este. La web no tiene avisos.
+- Pendiente: push desde el servidor (Expo Push + tokens de dispositivo + `pg_cron`) para avisar sin abrir la app tras cambios en otro dispositivo; requiere development build con EAS.
